@@ -104,6 +104,7 @@ dotnet ef database update
 - **Painel administrativo:** **Visão geral** corrigida (sincronização usando `/api/habiliaverify/pendentes` com tratamento tolerante), **Usuários**, **Verificação de qualificações**, **Gerenciar habilidades** (com coluna e modal de edição da classificação) e **Monitoramento de trocas**.
 
 Documentação funcional: [docs/documentacao-funcional.md](docs/documentacao-funcional.md).
+Documentação técnica: [docs/documentacao-tecnica.md](docs/documentacao-tecnica.md).
 
 ## Catálogo de habilidades e Migrations
 
