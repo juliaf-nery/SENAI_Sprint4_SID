@@ -87,12 +87,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 
     var app = builder.Build();
 
-    app.UseMiddleware<ErroMiddleware>();
-    using (var escopo = app.Services.CreateScope())
-    await DbSeeder.SemearAsync(escopo.ServiceProvider, app.Configuration, app.Environment.IsDevelopment());
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
 
-    // Swagger também em produção, para validar o deploy
-    app.UseSwagger();
+// Swagger também em produção, para validar o deploy
+app.UseSwagger();
     app.UseSwaggerUI();
 
     app.UseDefaultFiles();   // abre wwwroot/index.html
