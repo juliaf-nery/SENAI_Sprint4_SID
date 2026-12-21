@@ -26,6 +26,8 @@ ASP.NET Core 10 (C#), Entity Framework Core com MySQL (Pomelo), autenticação J
 1. Instale o MySQL 8 e o Visual Studio (ou .NET 10 SDK).
 2. Configure `appsettings.Development.json` (ignorado pelo Git) com a conexão, a chave JWT (mínimo de 32 caracteres) e, opcionalmente, o administrador:
 
+1. Crie o arquivo `appsettings.Development.json` (ignorado pelo Git):
+
 ```json
 {
   "ConnectionStrings": { "Padrao": "Server=127.0.0.1;Port=3309;Database=HabiliaDB;Uid=root;Pwd=123456;" },
@@ -33,7 +35,6 @@ ASP.NET Core 10 (C#), Entity Framework Core com MySQL (Pomelo), autenticação J
   "Admin": { "Email": "admin@gmail.com", "Senha": "Admin123" }
 }
 ```
-3. Aplique as migrations do Entity Framework Core (ou execute o script base em `database/baseline_ef.sql`):
 
 ```powershell
 dotnet ef database update
