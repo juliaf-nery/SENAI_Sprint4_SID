@@ -98,7 +98,7 @@ namespace Habilia.Migrations
 
                     b.HasIndex("UsuarioId");
 
-                    b.ToTable("Atividades", t =>
+                    b.ToTable("atividades", t =>
                         {
                             t.HasCheckConstraint("CK_Atividades_DuracaoHoras", "DuracaoHoras BETWEEN 1 AND 8");
                         });
@@ -136,7 +136,7 @@ namespace Habilia.Migrations
                     b.HasIndex("TrocaId", "AvaliadorId")
                         .IsUnique();
 
-                    b.ToTable("Avaliacoes", t =>
+                    b.ToTable("avaliacoes", t =>
                         {
                             t.HasCheckConstraint("CK_Avaliacoes_Nota", "Nota BETWEEN 1 AND 5");
                         });
@@ -167,7 +167,7 @@ namespace Habilia.Migrations
                     b.HasIndex("Nome")
                         .IsUnique();
 
-                    b.ToTable("Categorias");
+                    b.ToTable("categorias");
                 });
 
             modelBuilder.Entity("Habilia.Models.Habilidade", b =>
@@ -199,7 +199,7 @@ namespace Habilia.Migrations
                     b.HasIndex("UsuarioId", "Nome", "Tipo")
                         .IsUnique();
 
-                    b.ToTable("Habilidades");
+                    b.ToTable("habilidades");
                 });
 
             modelBuilder.Entity("Habilia.Models.HabilidadeCatalogo", b =>
@@ -228,7 +228,7 @@ namespace Habilia.Migrations
                     b.HasIndex("Nome")
                         .IsUnique();
 
-                    b.ToTable("CatalogoHabilidades", (string)null);
+                    b.ToTable("catalogohabilidades", (string)null);
                 });
 
             modelBuilder.Entity("Habilia.Models.Movimentacao", b =>
@@ -265,7 +265,7 @@ namespace Habilia.Migrations
                     b.HasIndex("UsuarioId", "ChaveUnica")
                         .IsUnique();
 
-                    b.ToTable("Movimentacoes", t =>
+                    b.ToTable("movimentacoes", t =>
                         {
                             t.HasCheckConstraint("CK_Movimentacoes_Valor_NaoZero", "Valor <> 0");
                         });
@@ -316,7 +316,7 @@ namespace Habilia.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Qualificacoes");
+                    b.ToTable("qualificacoes");
                 });
 
             modelBuilder.Entity("Habilia.Models.Troca", b =>
@@ -362,7 +362,7 @@ namespace Habilia.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Trocas", t =>
+                    b.ToTable("trocas", t =>
                         {
                             t.HasCheckConstraint("CK_Trocas_Aprendiz_Professor_Diferentes", "AprendizId <> ProfessorId");
 
@@ -448,7 +448,7 @@ namespace Habilia.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Usuarios");
+                    b.ToTable("usuarios");
                 });
 
             modelBuilder.Entity("Habilia.Models.Atividade", b =>

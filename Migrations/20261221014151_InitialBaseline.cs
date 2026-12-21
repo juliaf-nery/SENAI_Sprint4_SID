@@ -16,7 +16,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Avaliacoes",
+                name: "avaliacoes",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -37,7 +37,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Categorias",
+                name: "categorias",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -55,7 +55,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Qualificacoes",
+                name: "qualificacoes",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -83,7 +83,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Trocas",
+                name: "trocas",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -110,7 +110,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Usuarios",
+                name: "usuarios",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -149,7 +149,7 @@ namespace Habilia.Migrations
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "CatalogoHabilidades",
+                name: "catalogohabilidades",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -165,14 +165,14 @@ namespace Habilia.Migrations
                     table.ForeignKey(
                         name: "FK_CatalogoHabilidades_Categorias_CategoriaId",
                         column: x => x.CategoriaId,
-                        principalTable: "Categorias",
+                        principalTable: "categorias",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Atividades",
+                name: "atividades",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -210,14 +210,14 @@ namespace Habilia.Migrations
                     table.ForeignKey(
                         name: "FK_Atividades_Usuarios_UsuarioId",
                         column: x => x.UsuarioId,
-                        principalTable: "Usuarios",
+                        principalTable: "usuarios",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Movimentacoes",
+                name: "movimentacoes",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -238,14 +238,14 @@ namespace Habilia.Migrations
                     table.ForeignKey(
                         name: "FK_Movimentacoes_Usuarios_UsuarioId",
                         column: x => x.UsuarioId,
-                        principalTable: "Usuarios",
+                        principalTable: "usuarios",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
-                name: "Habilidades",
+                name: "habilidades",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -262,13 +262,13 @@ namespace Habilia.Migrations
                     table.ForeignKey(
                         name: "FK_Habilidades_CatalogoHabilidades_CatalogoId",
                         column: x => x.CatalogoId,
-                        principalTable: "CatalogoHabilidades",
+                        principalTable: "catalogohabilidades",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Habilidades_Usuarios_UsuarioId",
                         column: x => x.UsuarioId,
-                        principalTable: "Usuarios",
+                        principalTable: "usuarios",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 })
@@ -276,52 +276,52 @@ namespace Habilia.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_Atividades_UsuarioId",
-                table: "Atividades",
+                table: "atividades",
                 column: "UsuarioId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Avaliacoes_TrocaId_AvaliadorId",
-                table: "Avaliacoes",
+                table: "avaliacoes",
                 columns: new[] { "TrocaId", "AvaliadorId" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_CatalogoHabilidades_CategoriaId",
-                table: "CatalogoHabilidades",
+                table: "catalogohabilidades",
                 column: "CategoriaId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CatalogoHabilidades_Nome",
-                table: "CatalogoHabilidades",
+                table: "catalogohabilidades",
                 column: "Nome",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Categorias_Nome",
-                table: "Categorias",
+                table: "categorias",
                 column: "Nome",
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Habilidades_CatalogoId",
-                table: "Habilidades",
+                table: "habilidades",
                 column: "CatalogoId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Habilidades_UsuarioId_Nome_Tipo",
-                table: "Habilidades",
+                table: "habilidades",
                 columns: new[] { "UsuarioId", "Nome", "Tipo" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Movimentacoes_UsuarioId_ChaveUnica",
-                table: "Movimentacoes",
+                table: "movimentacoes",
                 columns: new[] { "UsuarioId", "ChaveUnica" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Usuarios_Email",
-                table: "Usuarios",
+                table: "usuarios",
                 column: "Email",
                 unique: true);
         }
@@ -330,31 +330,31 @@ namespace Habilia.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Atividades");
+                name: "atividades");
 
             migrationBuilder.DropTable(
-                name: "Avaliacoes");
+                name: "avaliacoes");
 
             migrationBuilder.DropTable(
-                name: "Habilidades");
+                name: "habilidades");
 
             migrationBuilder.DropTable(
-                name: "Movimentacoes");
+                name: "movimentacoes");
 
             migrationBuilder.DropTable(
-                name: "Qualificacoes");
+                name: "qualificacoes");
 
             migrationBuilder.DropTable(
-                name: "Trocas");
+                name: "trocas");
 
             migrationBuilder.DropTable(
-                name: "CatalogoHabilidades");
+                name: "catalogohabilidades");
 
             migrationBuilder.DropTable(
-                name: "Usuarios");
+                name: "usuarios");
 
             migrationBuilder.DropTable(
-                name: "Categorias");
+                name: "categorias");
         }
     }
 }

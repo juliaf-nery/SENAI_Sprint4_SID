@@ -36,6 +36,35 @@ Migrations: `InitialBaseline` e `AdicionarRegrasHabiliaVerify`.
 
 Integridade: restrições para status da troca, aprendiz diferente do professor, nota, duração e valor da movimentação. A chave única das movimentações impede crédito em duplicidade, e a conclusão da troca usa transação.
 
+## Scripts SQL (pasta `database`)
+
+**Instalação nova:** não execute os scripts em sequência. A estrutura é criada pelas migrations (`dotnet ef database update`).
+
+| Arquivo | Uso |
+|---|---|
+| `skillswap_mysql.sql` | Script antigo de instalação. Não misturar com as migrations |
+| `baseline_ef.sql` | Incompleto (só a primeira migration) |
+| `historico/002` a `011` e `016` | Atualizações de bancos antigos. O `004` também serve para a carga do catálogo |
+| `historico/012` | Habilidades adicionais do catálogo |
+| `historico/013` e `014` | Ajustes nos dados de teste |
+| `historico/015` | **Apaga** usuários antigos de teste e dados relacionados. Não executar sem necessidade e backup |
+
+### Carga opcional do catálogo
+
+Depois das migrations, execute nesta ordem:
+
+1. `historico/004_catalogo_habilidades.sql`
+2. `historico/012_catalogo_novas_habilidades.sql`
+3. Ative as habilidades, pois os dois scripts as inserem inativas nesse banco:
+
+```sql
+UPDATE catalogohabilidades SET Ativa = 1;
+```
+
+4. Reinicie a aplicação para criar os usuários de teste.
+
+Os scripts usam o banco `HabiliaDB` e nomes de tabela com maiúsculas. Funcionam onde o MySQL ignora maiúsculas, como no Windows. No Linux, é preciso ajustar os nomes antes.
+
 ## Configuração
 
 | Chave | Variável de ambiente | Obrigatória |
@@ -96,7 +125,7 @@ As regras de negócio retornam JSON com `status`, `mensagem` e, opcionalmente, `
 ## Deploy
 
 1. Crie um banco MySQL na nuvem. Se o provedor exigir, inclua `SslMode=Required` na conexão.
-2. Aplique as migrations a partir da sua máquina (veja a pendência 1 abaixo):
+2. Aplique as migrations a partir da sua máquina:
 
 ```bash
 dotnet ef database update --connection "SUA_CONEXAO_DE_NUVEM"
@@ -142,9 +171,8 @@ Erros não tratados são registrados no log com método e caminho. Após o deplo
 
 ## Pendências técnicas conhecidas
 
-1. **Maiúsculas nos nomes das tabelas:** `InitialBaseline` cria nomes como `CatalogoHabilidades`, e o restante usa minúsculas. Em MySQL no Linux, a segunda migration deve falhar. Padronize antes do deploy.
-2. **`database/baseline_ef.sql` incompleto:** contém só a primeira migration. Não o use para criar o banco.
-3. **Catálogo sem carga automática:** um banco novo começa sem categorias e habilidades.
-4. **Avaliações ocultas:** a marcação é gravada, mas a consulta de avaliações ainda as exibe.
-5. **Rota alternativa de análise:** `/api/admin/habiliaverify/{id}/analisar` não aplica as validações da rota principal. Use `/api/habiliaverify/{id}/analise`.
-6. **`CompatibilidadeService` sem uso:** a compatibilidade exibida é calculada na interface.
+1. **`database/baseline_ef.sql` incompleto:** contém só a primeira migration. Não o use para criar o banco.
+2. **Catálogo sem carga automática:** um banco novo começa sem categorias e habilidades. A carga por script é manual.
+3. **Avaliações ocultas:** a marcação é gravada, mas a consulta de avaliações ainda as exibe.
+4. **Rota alternativa de análise:** `/api/admin/habiliaverify/{id}/analisar` não aplica as validações da rota principal. Use `/api/habiliaverify/{id}/analise`.
+5. **`CompatibilidadeService` sem uso:** a compatibilidade exibida é calculada na interface.
