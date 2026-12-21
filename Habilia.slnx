@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Habilia.IntegrationTests/Habilia.IntegrationTests.csproj" />
+    <Project Path="tests/Habilia.UnitTests/Habilia.UnitTests.csproj" />
+  </Folder>
+  <Project Path="Habilia.csproj" />
+</Solution>
