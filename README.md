@@ -139,5 +139,5 @@ Acesso: **P** público, **A** autenticado, **ADM** administrador. Rotas protegid
 
 ## Documentação
 
-- [Documentação técnica](docs/documentacao-tecnica.md)
-- [Documentação funcional](docs/documentacao-funcional.md)
+- [Documentação técnica](documentacao-tecnica.md)
+- [Documentação funcional](documentacao-funcional.md)
