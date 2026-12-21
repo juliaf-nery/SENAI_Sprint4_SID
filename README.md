@@ -32,7 +32,7 @@ ASP.NET Core 10 (C#), Entity Framework Core com MySQL (Pomelo), autenticação J
 {
   "ConnectionStrings": { "Padrao": "Server=127.0.0.1;Port=3309;Database=HabiliaDB;Uid=root;Pwd=123456;" },
   "Jwt": { "Chave": "uma-chave-longa-com-no-minimo-32-caracteres" },
-  "Admin": { "Email": "admin@gmail.com", "Senha": "Admin123" }
+  "Admin": { "Email": "admin@habilia.com", "Senha": "Admin123" }
 }
 ```
 

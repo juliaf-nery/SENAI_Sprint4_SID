@@ -73,7 +73,6 @@ public static class DbSeeder
         var catalogo = await db.CatalogoHabilidades.AsNoTracking()
             .Where(c => c.Ativa)
             .ToListAsync();
-        if (catalogo.Count == 0) return;
 
         var porNome = catalogo
             .GroupBy(c => c.Nome, StringComparer.OrdinalIgnoreCase)
@@ -82,8 +81,13 @@ public static class DbSeeder
         foreach (var seed in UsuariosTeste)
         {
             var email = seed.Email.Trim().ToLowerInvariant();
-            if (await db.Usuarios.AnyAsync(u => u.Email == email))
+            var existente = await db.Usuarios.SingleOrDefaultAsync(u => u.Email == email);
+            if (existente is not null)
+            {
+                existente.SenhaHash = hasher.HashPassword(existente, seed.Senha);
+                await db.SaveChangesAsync();
                 continue;
+            }
 
             var u = new Usuario
             {
