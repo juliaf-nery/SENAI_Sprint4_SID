@@ -82,11 +82,12 @@ const ICONS = {
   shield:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5', gear:'M4 7h16M4 17h16M9 4v6M15 14v6',
   out:'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10', menu:'M4 7h16M4 12h16M4 17h16', check:'M5 12l5 5L19 7',
   close:'M6 6l12 12M18 6L6 18', grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', pulse:'M3 12h4l3-8 4 16 3-8h4',
+  message:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   users:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6M16 4.3a3.5 3.5 0 010 6.4M18 14.3c1.8.7 2.9 2.6 3.3 5.7'
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const coin = '<span class="coin" aria-hidden="true">S</span>';
-const NAV = [['inicio','home','Início'],['explorar','search','Explorar'],['recomendacoes','star','Recomendações'],['pessoas','users','Pessoas'],['trocas','swap','Minhas trocas'],['mensagens','swap','Mensagens'],['carteira','wallet','Minha carteira'],['perfil','user','Meu perfil'],['skillverify','shield','HabiliaVerify'],['configuracoes','gear','Configurações']];
+const NAV = [['inicio','home','Início'],['explorar','search','Explorar'],['recomendacoes','star','Recomendações'],['pessoas','users','Pessoas'],['minhas-atividades','layers','Minhas atividades'],['trocas','swap','Minhas trocas'],['mensagens','message','Mensagens'],['carteira','wallet','Minha carteira'],['skillverify','shield','HabiliaVerify'],['configuracoes','gear','Configurações'],['perfil','user','Meu perfil']];
 
 /* ---------- estado ---------- */
 function contaDemo() {
@@ -359,7 +360,7 @@ const PAGINAS = {
     return `${titulo(`Olá, ${esc(primeiroNome())}!`, 'Veja o que dá para aprender e ensinar hoje.')}
     <div class="home-top">
       <section class="card hero-bal" aria-label="Saldo de SkillCoins"><div><div>Saldo atual</div>${saldoHtml}</div><a class="btn" href="#carteira">Abrir carteira</a></section>
-      <nav class="quick" aria-label="Acesso rápido">${[['explorar','search','Explorar habilidades'],['trocas','swap','Minhas trocas'],['skillverify','shield','Verificar habilidade'],['perfil','user','Meu perfil']].map(q => `<a class="card" href="#${q[0]}">${icon(q[1])}${q[2]}</a>`).join('')}</nav>
+      <nav class="quick" aria-label="Acesso rápido">${[['explorar','search','Explorar habilidades'],['trocas','swap','Minhas trocas'],['skillverify','shield','Verificar habilidade'],['minhas-atividades','layers','Minhas atividades']].map(q => `<a class="card" href="#${q[0]}">${icon(q[1])}${q[2]}</a>`).join('')}</nav>
     </div>
     <div class="cols home-cols">
       <section class="stack h-recs"><div class="row between"><h2>Habilidades recomendadas</h2></div>${rec}</section>
@@ -387,14 +388,22 @@ const PAGINAS = {
     if (PESSOAS_DIR.lista === null && !PESSOAS_DIR.carregando) {
       setTimeout(carregarPessoas, 0);
     }
-    const modos = [['todos','Todas'],['ensina','Ensinam'],['aprende','Querem aprender']];
+    const extrasPadrao = ['Saúde','Educação','Esportes','Artes','Finanças','Fotografia','Comunicação','Direito','Engenharia','Redação','Marketing','Psicologia','Artesanato','Matemática','Física','Química','Biologia','História','Geografia','Moda','Beleza','Jardinagem'];
+    const baseCats = [...CATEGORIAS];
+    const todasCats = Array.from(new Set([...catsOficiais(), ...extrasPadrao]));
+    const outrasCats = todasCats.filter(c => !baseCats.includes(c));
+    const catAtivaEhExtra = filtroPessoas.cat && filtroPessoas.cat !== 'Todas' && !baseCats.includes(filtroPessoas.cat);
+    const abertas = !!filtroPessoas.mais;
     return `${titulo('Pessoas', 'Conheça os participantes cadastrados no Habilia, mesmo que ainda não tenham atividades publicadas.')}
     <div class="search">${icon('search')}<input id="busca-pessoas" type="text" aria-label="Pesquisar pessoas" placeholder="Buscar por nome ou habilidade (ensina ou quer aprender)…" value="${esc(filtroPessoas.q)}"></div>
-    <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap">
-      <div class="chips" role="group" aria-label="Tipo de habilidade">${modos.map(([k, rot]) => `<button class="chip" data-a="filtro-pes-tipo" data-f="${k}" aria-pressed="${filtroPessoas.tipo === k}">${rot}</button>`).join('')}</div>
-      <button class="chip" data-a="filtro-pes-verif" aria-pressed="${filtroPessoas.verificado}">${icon('shield')} Com qualificação verificada</button>
+    <div class="chips chips-com-mais" role="group" aria-label="Categorias de habilidades">
+      ${['Todas', ...baseCats].map(c => `<button class="chip" data-a="filtro-pes-cat" data-c="${esc(c)}" aria-pressed="${filtroPessoas.cat === c}">${esc(c)}</button>`).join('')}
+      ${(catAtivaEhExtra && !abertas) ? `<button class="chip" data-a="filtro-pes-cat" data-c="${esc(filtroPessoas.cat)}" aria-pressed="true">${esc(filtroPessoas.cat)}</button>` : ''}
+      <button type="button" class="chip chip-mais" data-a="toggle-pes-cats" aria-expanded="${abertas}" title="${abertas ? 'Ocultar outras categorias' : 'Ver outras categorias'}">${abertas ? '−' : '+'}</button>
     </div>
-    <div class="chips" role="group" aria-label="Categorias de habilidades">${['Todas', ...CATEGORIAS].map(c => `<button class="chip" data-a="filtro-pes-cat" data-c="${esc(c)}" aria-pressed="${filtroPessoas.cat === c}">${esc(c)}</button>`).join('')}</div>
+    ${abertas ? `<div class="chips chips-extras" role="group" aria-label="Outras categorias">
+      ${outrasCats.map(c => `<button class="chip" data-a="filtro-pes-cat" data-c="${esc(c)}" aria-pressed="${filtroPessoas.cat === c}">${esc(c)}</button>`).join('')}
+    </div>` : ''}
     <div id="lista-pessoas">${renderListaPessoas()}</div>`;
   },
   trocas() {
@@ -478,7 +487,38 @@ const PAGINAS = {
     const av = REAL.avaliacoes;
     return `<section class="card row">${avatar(u, 'lg')}<div style="flex:1;min-width:200px"><h1>${esc(u.nome)}</h1><p class="muted">${esc(u.email)}${av && av.total ? ` · ★ ${Number(av.media).toFixed(1)} (${av.total})` : ''}</p><p>${esc(u.desc || 'Adicione uma descrição nas configurações para contar o que você ensina e quer aprender.')}</p></div><a class="btn ghost" href="#configuracoes">Editar perfil</a></section>
     <div class="cols">
-      <section class="card stack"><h2>Habilidades oferecidas</h2>${u.ensina.length ? `<ul class="list">${u.ensina.map(e => `<li><strong>${esc(e[0])}</strong>${selo(qualsVerif.some(q => semAcento(q.titulo).includes(semAcento(e[0]))))}</li>`).join('')}</ul>` : vazio('Nenhuma habilidade oferecida cadastrada.', ['configuracoes','Adicionar em Configurações'])}<a href="#skillverify">Comprovar uma habilidade no HabiliaVerify</a></section>
+      <div class="stack">
+        <section class="card stack"><h2>Habilidades oferecidas</h2>${u.ensina.length ? `<ul class="list">${u.ensina.map(e => `<li><strong>${esc(e[0])}</strong>${selo(qualsVerif.some(q => semAcento(q.titulo).includes(semAcento(e[0]))))}</li>`).join('')}</ul>` : vazio('Nenhuma habilidade oferecida cadastrada.', ['configuracoes','Adicionar em Configurações'])}<a href="#skillverify">Comprovar uma habilidade no HabiliaVerify</a></section>
+        ${(() => {
+          const minhas = (REAL.ativ || []).filter(a => a.minha);
+          const amostra = minhas.slice(0, 4);
+          return `<section class="card stack perfil-ativ-sec">
+            <div class="row between" style="align-items:center">
+              <h2 style="margin:0">Minhas atividades</h2>
+              <a class="link" href="#minhas-atividades">Ver todas</a>
+            </div>
+            ${amostra.length ? `
+              <div class="perfil-ativ-track" id="perfil-ativ-track">
+                ${amostra.map(a => `
+                  <a class="perfil-ativ-card" href="#atividade/${a.id}">
+                    <span class="tag ${a.visibilidade === 'PRIVADA' ? 'gold' : ''}" style="align-self:flex-start;font-size:.72rem">${a.visibilidade === 'PRIVADA' ? 'Privada' : 'Pública'}</span>
+                    <strong>${esc(a.titulo)}</strong>
+                    <span class="muted small">${esc(a.categoria || '')}${a.duracaoHoras ? ` · ${a.duracaoHoras}h` : ''}</span>
+                  </a>
+                `).join('')}
+                <a class="perfil-ativ-card perfil-ativ-more" href="#minhas-atividades">
+                  <strong>Clique aqui para ver mais</strong>
+                  <span class="muted small">Abrir todas as suas atividades</span>
+                </a>
+              </div>
+              <div class="perfil-ativ-nav">
+                <button type="button" class="btn ghost sm" data-a="perfil-ativ-prev" aria-label="Anterior">←</button>
+                <button type="button" class="btn ghost sm" data-a="perfil-ativ-next" aria-label="Próxima">→</button>
+              </div>
+            ` : vazio('Você ainda não publicou nenhuma atividade.', ['minhas-atividades', 'Ir para Minhas atividades'])}
+          </section>`;
+        })()}
+      </div>
       <div class="stack">
         <section class="card stack"><h2>Habilidades desejadas</h2>${u.aprende.length ? `<div class="chips">${u.aprende.map(s => `<span class="tag coral">${esc(s)}</span>`).join('')}</div>` : vazio('Nenhuma habilidade desejada cadastrada.', ['configuracoes','Adicionar em Configurações'])}</section>
         <section class="card stack"><h2>Qualificações verificadas</h2>${qualsVerif.length ? `<ul class="list">${qualsVerif.map(q => `<li><div><strong>${esc(q.titulo)}</strong><div class="muted small">${esc(q.instituicao)}</div></div>${selo(true)}</li>`).join('')}</ul>` : vazio('Você ainda não possui certificados verificados.', ['skillverify','Enviar certificado'])}</section>
@@ -535,8 +575,8 @@ const PAGINAS = {
       </div>
       <label>Nome<input type="text" name="nome" required maxlength="100" value="${esc(u.nome)}"></label>
       <label>Descrição<textarea name="desc" rows="3" maxlength="500" placeholder="Conte brevemente o que você ensina e quer aprender.">${esc(u.desc)}</textarea></label>
-      <fieldset><legend>Quero ensinar</legend>${campoSel('ensina')}</fieldset>
-      <fieldset><legend>Quero aprender</legend>${campoSel('aprende')}</fieldset>
+      <fieldset class="auth-fieldset"><legend>Quero ensinar</legend>${campoSel('ensina')}</fieldset>
+      <fieldset class="auth-fieldset"><legend>Quero aprender</legend>${campoSel('aprende')}</fieldset>
       <button class="btn">Salvar alterações</button></form>
     <div class="stack"><section class="card stack"><h2>Preferências da conta</h2>
       <label>Tema<select id="tema">${[['','Do sistema'],['light','Claro'],['dark','Escuro']].map(t => `<option value="${t[0]}" ${st.tema === t[0] ? 'selected' : ''}>${t[1]}</option>`).join('')}</select></label>
@@ -561,45 +601,192 @@ function linhaTroca(t) {
 }
 
 /* ---------- páginas públicas ---------- */
-const logo = `<div class="logo"><b>${icon('swap')}</b>Habilia</div>`;
+const logo = `<div class="logo"><svg class="logo-svg" viewBox="0 0 100 100" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="41" y1="12" x2="45" y2="20" stroke="#0d7c82" stroke-width="4.2" stroke-linecap="round"/><line x1="50" y1="9" x2="50" y2="18" stroke="#174c49" stroke-width="4.2" stroke-linecap="round"/><line x1="59" y1="12" x2="55" y2="20" stroke="#3fa3a8" stroke-width="4.2" stroke-linecap="round"/><circle cx="31" cy="30" r="8.5" fill="#174c49"/><rect x="21" y="41" width="20" height="44" rx="10" fill="#174c49"/><circle cx="69" cy="30" r="8.5" fill="#0d7c82"/><rect x="59" y="41" width="20" height="44" rx="10" fill="#0d7c82"/><path d="M16 64C28 52 52 46 84 44C76 54 58 64 36 69C24 72 15 69 16 64Z" fill="#0b666d"/><path d="M22 61C38 51 58 47 78 46C65 55 46 62 28 65C22 66 19 63 22 61Z" fill="#3fa3a8" opacity="0.65"/></svg><span>Habilia</span></div>`;
 const CONTATO = { email: 'suporte@Habilia.com.br', telefone: '(71) 99999-0000' };
 function boasVindas() {
-  return `<main class="public"><header class="row between">${logo}<div class="row"><a class="btn ghost sm" href="#entrar">Entrar</a><a class="btn sm" href="#cadastro">Criar conta</a></div></header>
-  <section class="hero"><div class="stack" style="gap:20px"><h1>Conhecimento compartilhado, <em>oportunidades multiplicadas</em></h1>
-    <p class="lead">No Habilia você ensina o que domina, ganha SkillCoins e usa esses créditos para aprender com outras pessoas.</p>
-    <div class="row"><a class="btn" href="#cadastro">Criar conta e ganhar 2 SkillCoins</a><a class="btn ghost" href="#entrar">Entrar</a></div></div>
-    <div class="swap" aria-label="Exemplo de troca">
-      <div class="card person">${avatar({nome:'Marina Costa'})}<div><strong>Marina ensina Excel</strong><div class="muted small">e ganha 1 SkillCoin</div></div></div>
-      <div class="mid">${coin} 1 hora = 1 SkillCoin ${icon('swap')}</div>
-      <div class="card person">${avatar(pessoa('bruno'))}<div><strong>Bruno ensina Inglês</strong><div class="muted small">e Marina usa o crédito para aprender</div></div></div></div></section>
-  <section class="stack"><h2>Como funciona</h2><div class="grid steps">
-    <div class="card"><h3>Crie seu perfil</h3><p class="muted">Diga o que sabe ensinar e o que quer aprender. Você começa com 2 SkillCoins.</p></div>
-    <div class="card"><h3>Encontre pessoas</h3><p class="muted">Busque no catálogo ou siga as recomendações compatíveis.</p></div>
-    <div class="card"><h3>Troque conhecimento</h3><p class="muted">Agende uma aula. Quem ensina recebe o crédito quando ela é concluída.</p></div></div></section>
-  <footer class="pub-footer"><div class="row between" style="gap:16px;flex-wrap:wrap;align-items:center">
-    <div><strong>Precisa de ajuda?</strong><p class="muted small">Entre em contato com a administração do Habilia.</p></div>
-    <div class="row" style="gap:20px;flex-wrap:wrap">
-      <a class="link small" href="mailto:${esc(CONTATO.email)}">E-mail: ${esc(CONTATO.email)}</a>
-      <a class="link small" href="tel:${CONTATO.telefone.replace(/[^0-9+]/g, '')}">Telefone: ${esc(CONTATO.telefone)}</a>
+  return `<main class="public landing-v2"><div class="landing-v2-bg">
+  <header class="lv2-header">
+    <a class="link" href="#boas-vindas">${logo}</a>
+    <nav class="lv2-nav" aria-label="Navegação inicial">
+      <a href="#boas-vindas" class="active">Início</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#entrar">Entrar</a>
+    </nav>
+    <div class="row" style="gap:10px">
+      <a class="btn ghost sm lv2-pill" href="#entrar">Entrar</a>
+      <a class="btn sm lv2-pill" href="#cadastro">Cadastrar</a>
     </div>
-  </div></footer></main>`;
+  </header>
+
+  <section class="lv2-hero">
+    <div class="lv2-hero-copy">
+      <h1>Troque conhecimentos, <em>aprenda mais!</em></h1>
+      <div class="lv2-underline" aria-hidden="true"></div>
+      <p class="lead">Na Habilia, você compartilha o que sabe e descobre novos conhecimentos por meio de trocas entre pessoas da nossa comunidade.</p>
+      <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px">
+        <a class="btn lv2-cta" href="#cadastro">Comece agora <span aria-hidden="true">→</span></a>
+        <a class="btn ghost lv2-pill" href="#entrar">Já tenho conta</a>
+      </div>
+    </div>
+
+    <div class="lv2-hero-visual" aria-label="Exemplo de troca de conhecimento na comunidade">
+      <div class="lv2-blob" aria-hidden="true"></div>
+      <div class="lv2-float f1" aria-hidden="true">${icon('check')}</div>
+      <div class="lv2-float f2" aria-hidden="true">${icon('star')}</div>
+      <div class="lv2-float f3" aria-hidden="true">${icon('swap')}</div>
+      <div class="lv2-showcase">
+        <div class="lv2-mini-card">
+          ${avatar({nome:'Marina Costa'})}
+          <div>
+            <strong>Marina ensina Excel</strong>
+            <div class="muted small">e ganha 1 SkillCoin</div>
+          </div>
+        </div>
+        <div class="lv2-mid-pill">${coin} 1 hora = 1 SkillCoin ${icon('swap')}</div>
+        <div class="lv2-mini-card">
+          ${avatar({nome:'Jonatas Argolo'})}
+          <div>
+            <strong>Jonatas ensina Python</strong>
+            <div class="muted small">e troca por novos aprendizados</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lv2-features" aria-label="Benefícios da Habilia">
+    <div class="lv2-feat">
+      <span class="lv2-feat-ico">${icon('swap')}</span>
+      <span>Compartilhe<br>suas habilidades</span>
+    </div>
+    <div class="lv2-feat">
+      <span class="lv2-feat-ico">${icon('users')}</span>
+      <span>Encontre pessoas<br>com interesses similares</span>
+    </div>
+    <div class="lv2-feat">
+      <span class="lv2-feat-ico">${icon('check')}</span>
+      <span>Realize trocas de<br>conhecimento</span>
+    </div>
+    <div class="lv2-feat">
+      <span class="lv2-feat-ico">${icon('star')}</span>
+      <span>Construa uma<br>comunidade mais forte</span>
+    </div>
+  </section></div>
+
+  <section class="stack" id="como-funciona" style="margin-top:28px">
+    <h2>Como funciona</h2>
+    <div class="grid steps">
+      <div class="card"><h3>Crie seu perfil</h3><p class="muted">Diga o que sabe ensinar e o que quer aprender. Você começa com 2 SkillCoins.</p></div>
+      <div class="card"><h3>Encontre pessoas</h3><p class="muted">Busque no catálogo ou siga as recomendações compatíveis com o seu perfil.</p></div>
+      <div class="card"><h3>Troque conhecimento</h3><p class="muted">Agende uma aula. Quem ensina recebe o crédito quando ela é concluída.</p></div>
+    </div>
+  </section>
+
+  <footer class="pub-footer">
+    <div class="row between" style="gap:16px;flex-wrap:wrap;align-items:center">
+      <div><strong>Precisa de ajuda?</strong><p class="muted small">Entre em contato com a administração da Habilia.</p></div>
+      <div class="row" style="gap:20px;flex-wrap:wrap">
+        <a class="link small" href="mailto:${esc(CONTATO.email)}">E-mail: ${esc(CONTATO.email)}</a>
+        <a class="link small" href="tel:${CONTATO.telefone.replace(/[^0-9+]/g, '')}">Telefone: ${esc(CONTATO.telefone)}</a>
+      </div>
+    </div>
+  </footer>
+</main>`;
 }
 function entrar() {
-  return `<main class="public"><a class="link" href="#boas-vindas">${logo}</a><form class="card stack narrow" id="form-login"><h1>Entrar</h1>
-    <label>E-mail<input type="email" name="email" required></label>
-  <label>Senha<input type="password" name="senha" required></label>
-  <p class="error" id="erro" role="alert" hidden></p>
-  <button class="btn">Entrar</button><p>Ainda não tem conta? <a href="#cadastro">Criar conta</a></p></form></main>`;
+  return `<main class="auth-single">
+  <section class="auth-single-card">
+    <div class="auth-top-brand auth-center-brand">
+      <a class="link" href="#boas-vindas">${logo}</a>
+    </div>
+    <div class="auth-heading">
+      <h1>Entrar</h1>
+      <p class="muted">Ainda não tem conta? <a href="#cadastro" class="auth-inline-link">Criar conta</a></p>
+    </div>
+    <form class="stack auth-form" id="form-login">
+      <label>E-mail
+        <input type="email" name="email" placeholder="seu@email.com" required>
+      </label>
+      <label>Senha
+        <input type="password" name="senha" placeholder="Sua senha" required>
+      </label>
+      <p class="error" id="erro" role="alert" hidden></p>
+      <button class="btn auth-submit">Entrar</button>
+    </form>
+  </section>
+</main>`;
 }
 function cadastro() {
-  return `<main class="public"><a class="link" href="#boas-vindas">${logo}</a><form class="card stack narrow" id="form-cadastro" autocomplete="off"><h1>Criar conta</h1>
-  <p class="muted">Você recebe 2 SkillCoins ao criar sua conta.</p>
-  <label>Nome<input type="text" name="nome" required maxlength="60"></label>
-  <label>E-mail<input type="email" name="email" required></label>
-  <label>Senha (mínimo de 6 caracteres)<input type="password" name="senha" required minlength="6" autocomplete="new-password"></label>
-  <fieldset><legend>Quero ensinar</legend>${campoSel('ensina')}</fieldset>
-  <fieldset><legend>Quero aprender</legend>${campoSel('aprende')}</fieldset>
-  <p class="error" id="erro" role="alert" hidden></p><button class="btn">Finalizar cadastro</button></form></main>`;
+  return `<main class="auth-split">
+  <section class="auth-split-left">
+    <div class="auth-split-inner">
+      <div class="auth-top-brand">
+        <a class="link" href="#boas-vindas">${logo}</a>
+      </div>
+      <div class="auth-heading">
+        <h1>Criar conta</h1>
+        <p class="muted">Já tem uma conta? <a href="#entrar" class="auth-inline-link">Entrar</a></p>
+      </div>
+      <form class="stack auth-form" id="form-cadastro" autocomplete="off">
+        <label>Nome
+          <input type="text" name="nome" placeholder="Seu nome completo" required maxlength="60">
+        </label>
+        <label>E-mail
+          <input type="email" name="email" placeholder="voce@exemplo.com" required>
+        </label>
+        <label>Senha (mínimo de 6 caracteres)
+          <input type="password" name="senha" placeholder="Mínimo de 6 caracteres" required minlength="6" autocomplete="new-password">
+        </label>
+        <fieldset class="auth-fieldset">
+          <legend>Quero ensinar</legend>
+          ${campoSel('ensina')}
+        </fieldset>
+        <fieldset class="auth-fieldset">
+          <legend>Quero aprender</legend>
+          ${campoSel('aprende')}
+        </fieldset>
+        <p class="error" id="erro" role="alert" hidden></p>
+        <button class="btn auth-submit">Finalizar cadastro</button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="auth-split-right" aria-label="Benefícios da Habilia">
+    <div class="auth-right-top">
+      <a href="mailto:${esc(CONTATO.email)}" class="auth-support-link">
+        ${icon('help') || ''} Suporte
+      </a>
+    </div>
+
+    <div class="auth-right-center">
+      <div class="auth-showcase-wrap">
+        <div class="auth-showcase-card">
+          <h2>Troque conhecimento e evolua mais rápido</h2>
+          <p>Compartilhe o que você domina, ensine outras pessoas e use seus créditos para aprender novas habilidades na comunidade Habilia.</p>
+          <a href="#boas-vindas" class="auth-showcase-btn">Saiba mais</a>
+        </div>
+        <div class="auth-metric-badge">
+          <span class="auth-metric-ico">${coin}</span>
+          <div>
+            <small>Bônus inicial</small>
+            <strong>+2 SkillCoins</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-right-copy">
+        <h3>Aprenda com pessoas reais</h3>
+        <p>Ao concluir seu cadastro, você já começa com 2 SkillCoins para agendar suas primeiras trocas e encontrar perfis compatíveis com os seus interesses.</p>
+      </div>
+
+      <div class="auth-dots" aria-hidden="true">
+        <span></span>
+        <span class="active"></span>
+        <span></span>
+      </div>
+    </div>
+  </aside>
+</main>`;
 }
 
 /* ---------- API (cadastro e login) ---------- */
@@ -636,7 +823,25 @@ function entrarCom({token, usuario}, habilidades) {
   sincronizar();
 }
 
-function sair() { gravarToken(null); st.logado = false; limparSelecoes(); limparReal(); salvar(); ir('boas-vindas'); }
+function aplicarTema() {
+  if (!st.logado) {
+    document.documentElement.dataset.theme = 'light';
+    return;
+  }
+  const pref = st.tema || '';
+  if (pref === 'dark' || pref === 'light') {
+    document.documentElement.dataset.theme = pref;
+  } else {
+    const sistemaEscuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = sistemaEscuro ? 'dark' : 'light';
+  }
+}
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (st.logado && !st.tema) aplicarTema();
+  });
+}
+function sair() { gravarToken(null); st.logado = false; st.tema = ''; limparSelecoes(); limparReal(); salvar(); aplicarTema(); ir('boas-vindas'); }
 function acessoRevogado() { sair(); toast('Seu acesso administrativo não está mais ativo. Entre novamente.'); }
 
 /* Proteção das telas: sem token válido, volta para o início */
@@ -654,12 +859,13 @@ let atual = '', pendente = '';
 const rota = () => location.hash.slice(1) || atual || 'boas-vindas';
 function ir(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 function render() {
-  if (st.tema) document.documentElement.dataset.theme = st.tema;
+  aplicarTema();
   let r = rota();
   const pedida = location.hash.slice(1), admin = st.logado && ehAdmin();
   const publicas = {'boas-vindas':boasVindas, entrar, cadastro};
-  const [base, ...resto] = r.split('-');
-  const interna = Object.hasOwn(PAGINAS, base);
+  const exata = Object.hasOwn(PAGINAS, r);
+  const [base, ...resto] = exata ? [r] : r.split('-');
+  const interna = exata || Object.hasOwn(PAGINAS, base);
   // Perfis separados: o administrador só navega pelo painel; o usuário comum nunca chega a ele
   if (admin) { if (!Object.hasOwn(ADMIN_PAGINAS, r)) r = 'admin'; }
   else if (!Object.hasOwn(publicas, r) && !(interna && st.logado)) r = st.logado ? 'inicio' : 'boas-vindas';
@@ -675,7 +881,16 @@ function render() {
     <nav class="side" aria-label="Menu principal">${logo}${NAV.map(n => `<a href="#${n[0]}" ${ativo === n[0] ? 'aria-current="page"' : ''}>${icon(n[1])}${n[2]}</a>`).join('')}<span class="sep"></span><button data-a="sair">${icon('out')}Sair</button></nav>
     <main class="main">${PAGINAS[pg](resto[0])}</main></div>`;
   }
-  if (mudou) { window.scrollTo(0, 0); fecharModal(); }
+  if (mudou) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    fecharModal();
+    const alvo = $('#app > main') || $('#app .main') || $('#app > *');
+    if (alvo) {
+      alvo.classList.remove('page-enter');
+      void alvo.offsetWidth;
+      alvo.classList.add('page-enter');
+    }
+  }
   if (pendente) { modal(pendente); pendente = ''; }
 }
 
@@ -765,8 +980,7 @@ async function sincronizar() {
       st.user.desc = eu.descricao != null ? eu.descricao : (st.user.desc || '');
       if (typeof eu.tema === 'string') {
         st.tema = eu.tema;
-        if (st.tema) document.documentElement.dataset.theme = st.tema;
-        else delete document.documentElement.dataset.theme;
+        aplicarTema();
       }
       if (typeof eu.notifEmail === 'boolean') st.notif.email = eu.notifEmail;
       if (typeof eu.notifLembrete === 'boolean') st.notif.lembrete = eu.notifLembrete;
@@ -910,18 +1124,26 @@ function resultados() {
     : vazio('Nenhuma atividade encontrada para os filtros selecionados. Que tal publicar a primeira?');
 }
 PAGINAS.explorar = () => {
-  const cats = ['Todas', ...catsOficiais()];
+  const extrasPadrao = ['Saúde','Educação','Esportes','Artes','Finanças','Fotografia','Comunicação','Direito','Engenharia','Redação','Marketing','Psicologia','Artesanato','Matemática','Física','Química','Biologia','História','Geografia','Moda','Beleza','Jardinagem'];
+  const baseCats = [...CATEGORIAS];
+  const todasCats = Array.from(new Set([...catsOficiais(), ...extrasPadrao]));
+  const outrasCats = todasCats.filter(c => !baseCats.includes(c));
+  const catAtivaEhExtra = filtro.cat && filtro.cat !== 'Todas' && !baseCats.includes(filtro.cat);
+  const abertas = !!filtro.mais;
   const mods = [['TODAS','Todas'],['ONLINE','Online'],['PRESENCIAL','Presencial']];
   return `${titulo('Explorar habilidades', 'Pesquise atividades reais por habilidade, categoria, modalidade ou professor.')}
-  <div class="row between" style="gap:12px;flex-wrap:wrap">
-    <button class="btn" data-a="publicar">Publicar atividade</button>
-    <div class="chips" role="group" aria-label="Filtrar por modalidade">
-      ${mods.map(([k, r]) => `<button class="chip" data-a="exp-mod" data-m="${k}" aria-pressed="${filtroExp.mod === k}">${r}</button>`).join('')}
-      <button class="chip" data-a="exp-minhas" aria-pressed="${filtroExp.somenteMinhas}">Minhas atividades</button>
-    </div>
+  <div class="chips exp-mod-grid" role="group" aria-label="Filtrar por modalidade">
+    ${mods.map(([k, r]) => `<button class="chip exp-mod-btn" data-a="exp-mod" data-m="${k}" aria-pressed="${filtroExp.mod === k}">${r}</button>`).join('')}
   </div>
   <div class="search">${icon('search')}<input id="busca" type="text" aria-label="Pesquisar" placeholder="Ex.: inglês, programação, nome do professor" value="${esc(filtro.q)}"></div>
-  <div class="chips" role="group" aria-label="Categorias">${cats.map(c => `<button class="chip" data-a="cat" data-c="${esc(c)}" aria-pressed="${filtro.cat === c}">${esc(c)}</button>`).join('')}</div>
+  <div class="chips chips-com-mais" role="group" aria-label="Categorias">
+    ${['Todas', ...baseCats].map(c => `<button class="chip" data-a="cat" data-c="${esc(c)}" aria-pressed="${filtro.cat === c}">${esc(c)}</button>`).join('')}
+    ${(catAtivaEhExtra && !abertas) ? `<button class="chip" data-a="cat" data-c="${esc(filtro.cat)}" aria-pressed="true">${esc(filtro.cat)}</button>` : ''}
+    <button type="button" class="chip chip-mais" data-a="toggle-exp-cats" aria-expanded="${abertas}" title="${abertas ? 'Ocultar outras categorias' : 'Ver outras categorias'}">${abertas ? '−' : '+'}</button>
+  </div>
+  ${abertas ? `<div class="chips chips-extras" role="group" aria-label="Outras categorias">
+    ${outrasCats.map(c => `<button class="chip" data-a="cat" data-c="${esc(c)}" aria-pressed="${filtro.cat === c}">${esc(c)}</button>`).join('')}
+  </div>` : ''}
   <div id="resultados">${resultados()}</div>`;
 };
 
@@ -1197,6 +1419,10 @@ Object.assign(ACOES, {
   'filtro-rec': d => { filtroRec.tipo = d.f; render(); },
   'filtro-pes-tipo': d => { filtroPessoas.tipo = d.f; render(); carregarPessoas(); },
   'filtro-pes-cat': d => { filtroPessoas.cat = d.c; render(); carregarPessoas(); },
+  'toggle-pes-cats': () => { filtroPessoas.mais = !filtroPessoas.mais; render(); },
+  'toggle-exp-cats': () => { filtro.mais = !filtro.mais; render(); },
+  'perfil-ativ-prev': () => { const el = document.getElementById('perfil-ativ-track'); if (el) el.scrollBy({ left: -240, behavior: 'smooth' }); },
+  'perfil-ativ-next': () => { const el = document.getElementById('perfil-ativ-track'); if (el) el.scrollBy({ left: 240, behavior: 'smooth' }); },
   'filtro-pes-verif': () => { filtroPessoas.verificado = !filtroPessoas.verificado; render(); carregarPessoas(); },
   'excluir-ativ': comApi(d => {
     if (!confirm('Deseja excluir esta atividade? Ela sairá do catálogo, mas o histórico de trocas será preservado.')) return Promise.reject(new Error('Operação cancelada.'));
@@ -1323,8 +1549,8 @@ PAGINAS.skillverify = () => {
       ${campo('titulo', 'Habilidade ou curso', 'required maxlength="100"')}
       ${campo('instituicao', 'Instituição', 'required maxlength="100"')}
       ${campo('validade', 'Validade do certificado (opcional)', 'type="date"')}
-      ${campo('certificado', 'Certificado (PDF, PNG ou JPG, até 5 MB)', 'type="file" accept=".pdf,.png,.jpg,.jpeg"')}
-      <p class="muted small">Sem arquivo, o conhecimento fica como declarado. O documento é privado: só você e os administradores acessam.</p>
+      ${campo('certificado', 'Certificado (PDF, PNG ou JPG, até 5 MB)', 'type="file" accept=".pdf,.png,.jpg,.jpeg" required')}
+      <p class="muted small">Selecione um arquivo para enviar para verificação. O documento é privado: só você e os administradores acessam.</p>
       <button class="btn">Enviar para verificação</button></form></section>
     <section class="card stack"><h2>Minhas qualificações (${qs.length})</h2>${qs.length ? `<ul class="list">${qs.map(q => linhaQual(q, false)).join('')}</ul>` : vazio('Nenhuma qualificação cadastrada ainda.')}</section></div>`;
 };
@@ -1342,6 +1568,8 @@ Object.assign(ACOES, {
 });
 Object.assign(FORMS, {
   'form-cert': async fd => {
+    const arq = fd.get('certificado');
+    if (!arq || !arq.size) { toast('Selecione um documento (PDF, PNG ou JPG) para enviar para verificação.'); return; }
     if (!fd.get('certificado')?.size) fd.delete('certificado');
     if (!fd.get('validade')) fd.delete('validade');
     const r = await fetch('/api/habiliaverify', {method:'POST', headers:{Authorization:'Bearer ' + lerToken()}, body:fd});
@@ -1356,7 +1584,8 @@ Object.assign(FORMS, {
 
 /* ---------- Painel administrativo (área separada do perfil comum) ---------- */
 const ADMIN_NAV = [['admin','grid','Visão geral'], ['admin-usuarios','users','Usuários'], ['admin-qualificacoes','shield','Verificação de qualificações'],
-  ['admin-habilidades','layers','Gerenciar habilidades'], ['admin-trocas','pulse','Monitoramento de trocas']];
+  ['admin-habilidades','layers','Gerenciar habilidades'], ['admin-trocas','pulse','Monitoramento de trocas'],
+  ['admin-economia','wallet','Economia SkillCoins'], ['admin-auditoria','gear','Auditoria e Relatórios']];
 const embreve = (t, sub) => () => `${titulo(t, sub)}<section class="stack">${vazio('Esta seção será disponibilizada na próxima etapa.')}</section>`;
 const ADMIN_PAGINAS = {
   admin: () => visaoGeral(),
@@ -1364,7 +1593,9 @@ const ADMIN_PAGINAS = {
   // Reaproveita a análise que já existia (aprovar e rejeitar documentos); a tela completa fica para a próxima etapa
   'admin-qualificacoes': () => paginaAdminQualificacoes(),
   'admin-habilidades': () => paginaAdminHabilidades(),
-  'admin-trocas': () => paginaAdminTrocas()
+  'admin-trocas': () => paginaAdminTrocas(),
+  'admin-economia': () => paginaAdminEconomia(),
+  'admin-auditoria': () => paginaAdminAuditoria()
 };
 /* ---------- Visão geral: indicadores, gráficos e atividades (dados reais da API) ---------- */
 Object.assign(REAL, {visao: null, cresc: null, periodo: '30d', visaoErro: false});
@@ -1435,13 +1666,14 @@ let tRedim;
 window.addEventListener('resize', () => { clearTimeout(tRedim); tRedim = setTimeout(() => { if (rota() === 'admin' && st.logado && ehAdmin()) desenharCresc(); }, 150); });
 
 function graficoTrocas(s) {
-  const itens = [['Pendentes', s.pendentes, 'pend'], ['Em andamento', s.emAndamento, 'and'], ['Concluídas', s.concluidas, 'conc'], ['Encerradas', s.encerradas, 'enc', 'recusadas ou canceladas']];
+  const itens = [['Pendentes', s.pendentes || 0, 'pend'], ['Em andamento', s.emAndamento || 0, 'and'], ['Concluídas', s.concluidas || 0, 'conc'], ['Encerradas', s.encerradas || 0, 'enc', 'recusadas ou canceladas']];
   const total = itens.reduce((a, i) => a + i[1], 0);
-  if (!total) return `<p class="ov-vazio">Nenhuma troca registrada ainda.</p>`;
   const R = 56, C = 2 * Math.PI * R, vis = itens.filter(i => i[1] > 0), folga = vis.length > 1 ? 3 : 0;
   let acum = 0;
-  const arcos = vis.map(([r, v, k]) => { const len = v / total * C, a = `<circle class="arco ${k}" cx="80" cy="80" r="${R}" stroke-dasharray="${Math.max(len - folga, .01).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-acum).toFixed(2)}"><title>${r}: ${v}</title></circle>`; acum += len; return a; }).join('');
-  const legenda = itens.map(([r, v, k, nota]) => `<li><i class="pt-${k}"></i><span>${r}${nota ? `<small class="muted">${nota}</small>` : ''}</span><b>${num(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('');
+  const arcos = total
+    ? vis.map(([r, v, k]) => { const len = v / total * C, a = `<circle class="arco ${k}" cx="80" cy="80" r="${R}" stroke-dasharray="${Math.max(len - folga, .01).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-acum).toFixed(2)}"><title>${r}: ${v}</title></circle>`; acum += len; return a; }).join('')
+    : `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#e4ebe9" stroke-width="18"><title>Nenhuma troca registrada</title></circle>`;
+  const legenda = itens.map(([r, v, k, nota]) => `<li><i class="pt-${k}"></i><span>${r}${nota ? `<small class="muted">${nota}</small>` : ''}</span><b>${num(v)}</b><em>${total ? Math.round(v / total * 100) : 0}%</em></li>`).join('');
   return `<div class="donut"><svg viewBox="0 0 160 160" role="img" aria-label="Distribuição de ${total} trocas: ${itens.map(i => `${i[1]} ${i[0].toLowerCase()}`).join(', ')}">
     <g transform="rotate(-90 80 80)">${arcos}</g><text class="dn" x="80" y="82" text-anchor="middle">${num(total)}</text><text class="dr" x="80" y="100" text-anchor="middle">${total === 1 ? 'troca' : 'trocas'}</text></svg>
     <ul class="legenda">${legenda}</ul></div>`;
@@ -1624,7 +1856,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'tema') {
     st.tema = e.target.value;
-    if (!st.tema) delete document.documentElement.dataset.theme;
+    aplicarTema();
     atualizar();
     if (lerToken()) api('PUT', '/api/perfil/preferencias', { tema: st.tema, notifEmail: !!st.notif.email, notifLembrete: !!st.notif.lembrete }).catch(() => {});
   }
@@ -2385,8 +2617,186 @@ document.addEventListener('input', e => {
   }
 });
 
+PAGINAS['minhas-atividades'] = () => {
+  const minhas = (REAL.ativ || []).filter(a => a.minha);
+  const tons = ['grad-coral','grad-amber','grad-blue','grad-teal','grad-sky','grad-purple','grad-gold','grad-cyan'];
+  const iniciaisUsuario = (st.user?.nome || 'U').split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  return `${titulo('Minhas atividades', 'Gerencie todas as suas publicações de atividades e aulas para troca (públicas e privadas).')}
+  <div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center">
+    <button class="btn" data-a="publicar">Publicar atividade</button>
+    <span class="muted small">${minhas.length} ${minhas.length === 1 ? 'atividade encontrada' : 'atividades encontradas'}</span>
+  </div>
+  ${minhas.length ? `<div class="ativ-grid-v2">
+    ${minhas.map((a, idx) => {
+      const privada = a.visibilidade === 'PRIVADA';
+      const tom = tons[idx % tons.length];
+      const meta = [a.categoria || 'Geral', a.duracaoHoras ? `${a.duracaoHoras}h` : ''].filter(Boolean).join(' · ');
+      const pct = privada ? 35 : 85;
+      return `<article class="ativ-card-v2 ${privada ? 'is-privada' : ''}">
+        <div class="ativ-card-head">
+          <div class="ativ-icon-box ${tom}" aria-hidden="true">${icon('layers')}</div>
+          <div class="ativ-card-titles">
+            <span class="ativ-meta">${esc(meta)}${a.modalidade ? ` · ${esc(a.modalidade)}` : ''}</span>
+            <h3 title="${esc(a.titulo)}">${esc(a.titulo)}</h3>
+          </div>
+        </div>
+        <div class="ativ-card-mid">
+          <span class="ativ-status-wrap" title="${privada ? 'Privada' : 'Pública'}">
+            <span class="ativ-dot ${privada ? 'dot-priv' : 'dot-pub'}"></span>
+            <span class="ativ-status-txt">${privada ? 'Privada' : 'Pública'}</span>
+          </span>
+          <a class="ativ-more-btn" href="#atividade/${a.id}" title="Ver ou editar atividade" aria-label="Ver ou editar ${esc(a.titulo)}">⋮</a>
+        </div>
+        <div class="ativ-card-foot">
+          <div class="ativ-foot-col">
+            <span class="ativ-foot-lbl">Visibilidade</span>
+            <div class="ativ-bar"><span class="${privada ? 'bar-priv' : 'bar-pub'}" style="width:${pct}%"></span></div>
+          </div>
+          <div class="ativ-foot-col ativ-foot-right">
+            <span class="ativ-foot-lbl">Ação</span>
+            <div class="ativ-avatars">
+              <span class="ativ-mini-av">${esc(iniciaisUsuario)}</span>
+              <a class="ativ-mini-pill" href="#atividade/${a.id}">Editar</a>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    }).join('')}
+  </div>` : `<section class="card">${vazio('Você ainda não publicou nenhuma atividade. Clique em "Publicar atividade" para começar.')}</section>`}`;
+};
+
+
+/* ---------- 1. Admin: Economia de SkillCoins ---------- */
+REAL.economia = null;
+async function carregarEconomiaAdmin() {
+  try {
+    REAL.economia = await api('GET', '/api/admin/economia');
+    render();
+  } catch (e) {
+    toast(e.message || 'Erro ao carregar economia.');
+  }
+}
+
+function paginaAdminEconomia() {
+  if (REAL.economia === null) {
+    setTimeout(carregarEconomiaAdmin, 0);
+    return `${titulo('Economia de SkillCoins', 'Acompanhe a circulação de moedas virtuais e faça ajustes administrativos.')}<section class="card"><p class="muted">Carregando dados...</p></section>`;
+  }
+  const d = REAL.economia;
+  return `${titulo('Economia de SkillCoins', 'Acompanhe a circulação de moedas virtuais e faça ajustes administrativos.')}
+  <div class="grid">
+    <div class="card"><div class="muted small">Total em circulação</div><div class="big num">${Number(d.totalCirculacao || 0).toFixed(1)} SC</div></div>
+    <div class="card"><div class="muted small">Média por usuário</div><div class="big num">${Number(d.mediaPorUsuario || 0).toFixed(1)} SC</div></div>
+    <div class="card"><div class="muted small">Usuários considerados</div><div class="big num">${d.totalUsuarios || 0}</div></div>
+  </div>
+  <div class="cols">
+    <section class="card stack">
+      <h2>Ajuste manual de SkillCoins</h2>
+      <form class="stack" id="form-admin-ajuste-sc">
+        <label>Usuário
+          <select name="usuarioId" id="admin-ajuste-usuario" required onchange="const s=this.options[this.selectedIndex];const el=document.getElementById('admin-ajuste-saldo-atual');if(el&&s)el.textContent=Number(s.dataset.saldo||0).toFixed(1)+' SC';">
+            ${(d.usuarios || []).map(u => `<option value="${u.id}" data-saldo="${Number(u.saldoHoras || 0)}">${esc(u.nome)}</option>`).join('')}
+          </select>
+        </label>
+        <div class="row between" style="padding:10px 14px;border-radius:10px;background:#f4f7f6;border:1px solid #d9e1df;align-items:center">
+          <span class="muted small">Saldo atual do usuário</span>
+          <strong id="admin-ajuste-saldo-atual">${(d.usuarios && d.usuarios[0] ? Number(d.usuarios[0].saldoHoras || 0) : 0).toFixed(1)} SC</strong>
+        </div>
+        <label>Valor (positivo para bônus, negativo para estorno)
+          <input type="number" step="0.5" name="valor" placeholder="Ex.: 2 ou -1" required>
+        </label>
+        <label>Motivo do ajuste
+          <input type="text" name="motivo" maxlength="160" placeholder="Ex.: Bônus de suporte / correção" required>
+        </label>
+        <button class="btn">Aplicar ajuste</button>
+      </form>
+    </section>
+    <section class="card stack">
+      <h2>Últimas movimentações</h2>
+      ${(d.movimentacoes || []).length ? `<ul class="list">
+        ${d.movimentacoes.map(m => `<li>
+          <div><strong>${esc(m.descricao || m.tipo)}</strong><div class="muted small">Usuário #${m.usuarioId} · ${m.criadaEm ? new Date(m.criadaEm).toLocaleDateString('pt-BR') : ''}</div></div>
+          <span class="tag ${m.tipo === 'CREDITO' ? '' : 'coral'}">${m.tipo === 'CREDITO' ? '+' : '-'}${Number(m.valor).toFixed(1)} SC</span>
+        </li>`).join('')}
+      </ul>` : vazio('Nenhuma movimentação registrada ainda.')}
+    </section>
+  </div>`;
+}
+
+Object.assign(FORMS, {
+  'form-admin-ajuste-sc': async fd => {
+    const usuarioId = Number(fd.get('usuarioId'));
+    const valor = Number(fd.get('valor'));
+    const motivo = String(fd.get('motivo') || '').trim();
+    if (!usuarioId || !valor || !motivo) { toast('Preencha todos os campos do ajuste.'); return; }
+    await api('POST', '/api/admin/economia/ajustar', { usuarioId, valor, motivo });
+    toast('Ajuste de SkillCoins aplicado com sucesso!');
+    REAL.economia = null;
+    REAL.auditoria = null;
+    render();
+  }
+});
+
+/* ---------- 4. Admin: Operação e Auditoria ---------- */
+REAL.auditoria = null;
+async function carregarAuditoriaAdmin() {
+  try {
+    REAL.auditoria = await api('GET', '/api/admin/auditoria');
+    render();
+  } catch (e) {
+    toast(e.message || 'Erro ao carregar auditoria.');
+  }
+}
+
+function paginaAdminAuditoria() {
+  if (REAL.auditoria === null) {
+    setTimeout(carregarAuditoriaAdmin, 0);
+    return `${titulo('Auditoria e Relatórios', 'Histórico de ações administrativas, configurações e exportação de dados.')}<section class="card"><p class="muted">Carregando logs...</p></section>`;
+  }
+  const evs = REAL.auditoria || [];
+  return `${titulo('Auditoria e Relatórios', 'Histórico de ações administrativas, parâmetros e exportação de dados.')}
+  <div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center">
+    <span class="muted small">${evs.length} registro(s) recente(s)</span>
+    <button type="button" class="btn ghost sm" data-a="admin-exportar-csv">Exportar relatório CSV (Usuários)</button>
+  </div>
+  <section class="card stack">
+    <h2>Logs de auditoria</h2>
+    ${evs.length ? `<ul class="list">
+      ${evs.map(e => `<li>
+        <div><strong>${esc(e.acao || '')}</strong><div class="muted small">${esc(e.detalhe || '')}</div></div>
+        <div class="row" style="gap:8px;align-items:center">
+          <span class="tag">${esc(e.tipo || 'Sistema')}</span>
+          <span class="muted small">${e.data ? new Date(e.data).toLocaleDateString('pt-BR') : ''}</span>
+        </div>
+      </li>`).join('')}
+    </ul>` : vazio('Nenhuma ação administrativa registrada ainda.')}
+  </section>`;
+}
+
+Object.assign(ACOES, {
+  'admin-exportar-csv': async () => {
+    try {
+      const r = await fetch('/api/admin/auditoria/exportar-csv', { headers: { Authorization: 'Bearer ' + lerToken() } });
+      if (!r.ok) return toast('Não foi possível exportar o relatório.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = 'relatorio-usuarios-habilia.csv';
+      a.click();
+      toast('Relatório CSV exportado.');
+    } catch (e) {
+      toast('Erro ao exportar CSV.');
+    }
+  }
+});
+
 window.addEventListener('hashchange', () => { render(); conferirSessao(); sincronizar(); });
 render();
 conferirSessao();
 sincronizar();
 })();
+
+
+
+
+
+

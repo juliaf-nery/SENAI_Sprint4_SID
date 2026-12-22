@@ -436,4 +436,165 @@ public class AdminController(AppDbContext db, AdminVisaoGeralService visaoGeral)
     public record OcultarAvaliacaoDto(bool Oculta, string? Motivo);
 
 
+
+    /* ---------- 1. Economia de SkillCoins ---------- */
+    [HttpGet("economia")]
+    public async Task<IActionResult> Economia()
+    {
+        var usuarios = await db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Papel != Papel.ADMIN)
+            .Select(u => new
+            {
+                u.Id,
+                u.Nome,
+                u.Email,
+                SaldoHoras = u.Movimentacoes.Sum(m => m.Valor)
+            })
+            .OrderByDescending(u => u.SaldoHoras)
+            .ToListAsync();
+
+        var totalCirculacao = usuarios.Sum(u => u.SaldoHoras);
+        var mediaPorUsuario = usuarios.Count > 0 ? Math.Round((double)totalCirculacao / usuarios.Count, 2) : 0;
+
+        var ultimas = await db.Movimentacoes
+            .AsNoTracking()
+            .OrderByDescending(m => m.CriadoEm)
+            .Take(20)
+            .Select(m => new
+            {
+                m.Id,
+                m.UsuarioId,
+                Tipo = m.Valor >= 0 ? "CREDITO" : "DEBITO",
+                Valor = Math.Abs(m.Valor),
+                m.Descricao,
+                CriadaEm = m.CriadoEm
+            })
+            .ToListAsync();
+
+        return Ok(new
+        {
+            totalCirculacao,
+            mediaPorUsuario,
+            totalUsuarios = usuarios.Count,
+            usuarios = usuarios.Take(25),
+            movimentacoes = ultimas
+        });
+    }
+
+    [HttpPost("economia/ajustar")]
+    public async Task<IActionResult> AjustarSkillCoins(AjusteSaldoDto dto)
+    {
+        if (dto.Valor == 0)
+            throw new BusinessException("O valor do ajuste não pode ser zero.");
+        if (string.IsNullOrWhiteSpace(dto.Motivo))
+            throw new BusinessException("Informe o motivo do ajuste administrativo.");
+
+        var u = await db.Usuarios
+            .Include(x => x.Movimentacoes)
+            .FirstOrDefaultAsync(x => x.Id == dto.UsuarioId)
+            ?? throw new NotFoundException("Usuário não encontrado.");
+
+        var saldoAtual = u.Movimentacoes.Sum(m => m.Valor);
+        if (saldoAtual + dto.Valor < 0)
+            throw new BusinessException("O saldo do usuário não pode ficar negativo.");
+
+        db.Movimentacoes.Add(new Movimentacao
+        {
+            UsuarioId = u.Id,
+            Valor = dto.Valor,
+            Descricao = $"[Admin] {dto.Motivo.Trim()}",
+            CriadoEm = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+        var novoSaldo = saldoAtual + dto.Valor;
+        return Ok(new { u.Id, u.Nome, SaldoHoras = novoSaldo });
+    }
+
+    /* ---------- 4. Operação e Auditoria ---------- */
+    [HttpGet("auditoria")]
+    public async Task<IActionResult> Auditoria()
+    {
+        var quals = await db.Qualificacoes
+            .AsNoTracking()
+            .Where(q => q.Status == StatusQualificacao.VERIFICADO || q.Status == StatusQualificacao.REJEITADO)
+            .OrderByDescending(q => q.Id)
+            .Take(15)
+            .Select(q => new
+            {
+                tipo = "HabiliaVerify",
+                acao = q.Status == StatusQualificacao.VERIFICADO ? $"Certificado aprovado: {q.Titulo}" : $"Certificado rejeitado: {q.Titulo}",
+                detalhe = q.Instituicao,
+                data = q.AnalisadoEm ?? q.EnviadoEm ?? DateTime.UtcNow
+            })
+            .ToListAsync();
+
+        var movsAdmin = await db.Movimentacoes
+            .AsNoTracking()
+            .Where(m => m.Descricao != null && m.Descricao.StartsWith("[Admin]"))
+            .OrderByDescending(m => m.CriadoEm)
+            .Take(15)
+            .Select(m => new
+            {
+                tipo = "SkillCoins",
+                acao = m.Descricao,
+                detalhe = $"{(m.Valor >= 0 ? "+" : "-")}{Math.Abs(m.Valor)} SC (Usuário #{m.UsuarioId})",
+                data = m.CriadoEm
+            })
+            .ToListAsync();
+
+        var suspensos = await db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Suspenso)
+            .Select(u => new
+            {
+                tipo = "Moderação",
+                acao = $"Usuário suspenso: {u.Nome}",
+                detalhe = u.Email,
+                data = u.SuspensoEm ?? u.CriadoEm
+            })
+            .ToListAsync();
+
+        var eventos = quals
+            .Concat(movsAdmin)
+            .Concat(suspensos)
+            .OrderByDescending(e => e.data)
+            .Take(30)
+            .ToList();
+
+        return Ok(eventos);
+    }
+
+    [HttpGet("auditoria/exportar-csv")]
+    public async Task<IActionResult> ExportarUsuariosCsv()
+    {
+        var lista = await db.Usuarios
+            .AsNoTracking()
+            .Where(u => u.Papel != Papel.ADMIN)
+            .OrderBy(u => u.Id)
+            .Select(u => new
+            {
+                u.Id,
+                u.Nome,
+                u.Email,
+                SaldoHoras = u.Movimentacoes.Sum(m => m.Valor),
+                u.Suspenso,
+                u.CriadoEm
+            })
+            .ToListAsync();
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Id,Nome,Email,SkillCoins,Suspenso,CriadoEm");
+        foreach (var u in lista)
+        {
+            var nome = (u.Nome ?? "").Replace(",", " ");
+            sb.AppendLine($"{u.Id},{nome},{u.Email},{u.SaldoHoras},{(u.Suspenso ? "Sim" : "Nao")},{u.CriadoEm:yyyy-MM-dd}");
+        }
+        var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        return File(bytes, "text/csv; charset=utf-8", "relatorio-usuarios-habilia.csv");
+    }
+
+    public record AjusteSaldoDto(long UsuarioId, int Valor, string Motivo);
+
 }
