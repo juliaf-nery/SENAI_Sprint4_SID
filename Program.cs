@@ -91,8 +91,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    await DbSeeder.SemearAsync(scope.ServiceProvider, app.Configuration, incluirUsuariosTeste: false);
+    await DbSeeder.SemearAsync(scope.ServiceProvider, app.Configuration, incluirUsuariosTeste: true);
 }
+
+app.UseMiddleware<ErroMiddleware>();
 
 // Swagger também em produção, para validar o deploy
 app.UseSwagger();
