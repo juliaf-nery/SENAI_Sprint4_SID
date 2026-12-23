@@ -39,32 +39,7 @@ Conectar pessoas que querem ensinar e aprender, usando créditos virtuais no lug
 12. Só quem ensina aceita ou recusa. O aceite exige data futura.
 13. Qualquer participante pode cancelar uma troca solicitada ou aceita.
 14. Os SkillCoins só se movem quando os dois confirmam a conclusão.
-15. Cada participante avalia uma vez, com nota de 1 a 5, somente após a conclusão.
-
-Fluxo: **Solicitada → Aceita → Concluída**, com saída para **Recusada** ou **Cancelada**.
-
-### Classificação das habilidades
-
-| Classificação | Efeito na publicação |
-|---|---|
-| Não exige certificado | Liberada |
-| Comprovação recomendada | Liberada, com aviso |
-| Qualificação obrigatória | Bloqueada nesta versão, mesmo com certificado aprovado |
-| Não permitida | Bloqueada |
-
-A regra é aplicada quando o título da atividade contém o nome da habilidade.
-
-8. A duração é de 1 a 8 horas, na modalidade online ou presencial.
-9. Atividades privadas só aparecem para o autor.
-10. O contato só é visível ao autor e a quem tem troca solicitada, aceita ou concluída.
-
-### Trocas
-
-11. Ninguém solicita a própria atividade nem mantém duas solicitações em aberto para a mesma.
-12. Só quem ensina aceita ou recusa. O aceite exige data futura.
-13. Qualquer participante pode cancelar uma troca solicitada ou aceita.
-14. Os SkillCoins só se movem quando os dois confirmam a conclusão.
-15. Cada participante avalia uma vez, com nota de 1 a 5, somente após a conclusão.
+15. Cada participante avalia uma vez, com nota de 1 a 5, somente após a conclusão. Na exibição das avaliações recebidas, aparecem a foto de perfil e o nome do avaliador, com link direto para o perfil dele.
 
 Fluxo: **Solicitada → Aceita → Concluída**, com saída para **Recusada** ou **Cancelada**.
 
@@ -97,6 +72,7 @@ A regra é aplicada quando o título da atividade contém o nome da habilidade.
 | Explorar | Buscar e publicar atividades |
 | Recomendações | Ver pessoas compatíveis |
 | Pessoas | Buscar perfis por categoria, tipo de habilidade e verificação |
+| Minhas atividades | Gerenciar atividades publicadas com o mesmo visual de card da aba Explorar |
 | Minhas trocas | Aceitar, recusar, cancelar, concluir e avaliar |
 | Carteira | Saldo, pendências e histórico |
 | HabiliaVerify | Enviar e acompanhar comprovantes |

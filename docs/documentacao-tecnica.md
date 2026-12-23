@@ -32,9 +32,13 @@ Parte das consultas e validações fica direto nos controllers.
 | `qualificacoes` | Comprovantes e resultado da análise |
 | `Denuncias` | Denúncias para moderação |
 
-Migrations: `InitialBaseline` e `AdicionarRegrasHabiliaVerify`.
+Migrations: `InitialBaseline`, `AdicionarRegrasHabiliaVerify` e `AdicionarTipoTroca`.
 
 Integridade: restrições para status da troca, aprendiz diferente do professor, nota, duração e valor da movimentação. A chave única das movimentações impede crédito em duplicidade, e a conclusão da troca usa transação.
+
+## Endpoints de avaliações
+
+O endpoint `GET /api/perfis/{id}/avaliacoes` (implementado em `TrocasController.Reputacao`) retorna `media`, `total` e a lista `avaliacoes` contendo `nota`, `comentario`, `criadoEm`, `avaliadorId` e `avaliadorNome`. Os nomes dos avaliadores são carregados em lote via `ToDictionaryAsync` na tabela `usuarios` para garantir compatibilidade com o MySQL/Pomelo. Na interface (`wwwroot/js/app.js` e `wwwroot/css/styles.css`), cada avaliação exibe o avatar circular (`28px × 28px`, classe `.avaliacao-avatar` com `object-fit: cover`) e o nome do avaliador com link para `#perfil-{id}`.
 
 ## Scripts SQL (pasta `database`)
 
@@ -148,7 +152,8 @@ dotnet ef database update --connection "SUA_CONEXAO_DE_NUVEM"
 | 6 | A e B: `PUT /api/trocas/{id}/concluir` | 204 |
 | 7 | `GET /api/carteira` | A com 3, B com 1 |
 | 8 | B: `POST /api/trocas/{id}/avaliacao` | 201 |
-| 9 | `GET /api/carteira` sem token | 401 |
+| 9 | `GET /api/perfis/{id}/avaliacoes` | 200 com `avaliadorId` e `avaliadorNome` |
+| 10 | `GET /api/carteira` sem token | 401 |
 
 ### Registro da validação
 

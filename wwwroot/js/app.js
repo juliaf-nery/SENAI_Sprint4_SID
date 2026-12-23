@@ -173,6 +173,14 @@ async function carregarPessoas() {
   }
 }
 
+function avisoContatoAnterior(usuarioId) {
+  if (!usuarioId || !Array.isArray(REAL.trocas)) return '';
+  const jaTeveAula = REAL.trocas.some(
+    t => String(t.comId) === String(usuarioId) && (t.status === 'CONCLUIDA' || t.status === 'ACEITA')
+  );
+  if (!jaTeveAula) return '';
+  return `<span class="tag plain" style="font-size:.7rem">${icon('check')}Você já teve contato com esta pessoa</span>`;
+}
 function cardPessoaDiretorio(p) {
   const nome = p.nome || 'Usuário';
   const cls = ['', 'c', 'g'][nome.length % 3];
@@ -202,6 +210,7 @@ function cardPessoaDiretorio(p) {
       <div class="pcard-title-row">
         <a href="#perfil-${p.id}" class="pcard-name">${esc(nome)}</a>
         ${verifBadge}
+        ${avisoContatoAnterior(p.id)}
       </div>
       <p class="pcard-desc">${desc}</p>
       <div class="pcard-footer">
@@ -279,7 +288,10 @@ function cardPessoa(p) {
     <div class="p-nome">
       <div class="row between" style="gap:8px;align-items:center">
         <a href="#perfil-${p.id}" class="person-link"><strong>${esc(p.nome)}</strong></a>
-        <span class="tag compat-badge" title="${c.pontos} de ${c.maxPontos} pontos">${c.porcentagem}% compatível</span>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          ${avisoContatoAnterior(p.id)}
+          <span class="tag compat-badge" title="${c.pontos} de ${c.maxPontos} pontos">${c.porcentagem}% compatível</span>
+        </div>
       </div>
       <div class="chips" style="margin-top:6px">${tags}${verif}</div>
     </div>
@@ -287,7 +299,17 @@ function cardPessoa(p) {
       <a href="#atividade-${a.id}" class="ativ-link"><h3>${esc(a.titulo)}</h3></a>
       <div class="muted small">${esc(a.categoria)} · ${a.modalidade === 'ONLINE' ? 'Online' : 'Presencial'} · ${h} h</div>
     </div>
-    <div class="p-acao"><button class="btn sm" data-a="pedir-ativ" data-id="${a.id}">Solicitar · ${h} SkillCoin${h > 1 ? 's' : ''}</button></div></div></article>`;
+    <div class="p-acao">${(() => {
+      const trocaAtiva = (REAL.trocas || []).find(t =>
+        t.atividadeId === a.id &&
+        t.papel === 'APRENDIZ' &&
+        (t.status === 'SOLICITADA' || t.status === 'ACEITA'));
+      if (trocaAtiva) {
+        const txt = trocaAtiva.status === 'ACEITA' ? 'Troca agendada' : 'Já solicitado';
+        return `<span class="tag gold">${txt}</span>`;
+      }
+      return `<button class="btn sm" data-a="pedir-ativ" data-id="${a.id}">Solicitar · ${h} SkillCoin${h > 1 ? 's' : ''}</button>`;
+    })()}</div></div></article>`;
 }
 const titulo = (t, sub) => `<header><h1>${t}</h1><p class="muted">${sub}</p></header>`;
 const vazio = (t, link) => `<p class="muted">${t}${link ? ` <a href="#${link[0]}">${link[1]}</a>` : ''}</p>`;
@@ -338,10 +360,22 @@ function blocoAvaliacoes(av, msgVazio) {
     <strong class="big num" style="font-size:1.3rem">★ ${media}</strong>
     <span class="muted small">${total} avaliaç${total === 1 ? 'ão' : 'ões'}</span>
   </div>
-  <ul class="list">${lista.map(a => `<li><div>
-    <div class="row" style="gap:8px;align-items:center"><span aria-label="${a.nota} de 5">${'★'.repeat(a.nota)}${'☆'.repeat(Math.max(0, 5 - a.nota))}</span><span class="muted small">${a.criadoEm ? fmtData(a.criadoEm) : ''}</span></div>
-    ${a.comentario ? `<div class="muted">${esc(a.comentario)}</div>` : '<div class="muted small">Sem comentário.</div>'}
-  </div></li>`).join('')}</ul>`;
+  <ul class="list">${lista.map(a => {
+    const idAval = a.avaliadorId || a.AvaliadorId;
+    const nomeAval = a.avaliadorNome || a.AvaliadorNome || 'Usuário';
+    const avHtml = idAval ? `<span class="avaliacao-avatar">${avatar({ id: idAval, nome: nomeAval })}</span>` : '';
+    const perfilHtml = idAval
+      ? `<a href="#perfil-${idAval}" class="row person-link" style="gap:8px;align-items:center;text-decoration:none" aria-label="Ver perfil de ${esc(nomeAval)}">${avHtml}<strong>${esc(nomeAval)}</strong></a>`
+      : `<strong>${esc(nomeAval)}</strong>`;
+    return `<li><div>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      ${perfilHtml}
+      <span aria-label="${a.nota} de 5">${'★'.repeat(a.nota)}${'☆'.repeat(Math.max(0, 5 - a.nota))}</span>
+      <span class="muted small">${a.criadoEm ? fmtData(a.criadoEm) : ''}</span>
+    </div>
+    ${a.comentario ? `<div class="muted" style="margin-top:4px">${esc(a.comentario)}</div>` : '<div class="muted small" style="margin-top:4px">Sem comentário.</div>'}
+  </div></li>`;
+  }).join('')}</ul>`;
 }
 
 const PAGINAS = {
@@ -500,7 +534,7 @@ const PAGINAS = {
             ${amostra.length ? `
               <div class="perfil-ativ-track" id="perfil-ativ-track">
                 ${amostra.map(a => `
-                  <a class="perfil-ativ-card" href="#atividade/${a.id}">
+                  <a class="perfil-ativ-card" href="#atividade-${a.id}">
                     <span class="tag ${a.visibilidade === 'PRIVADA' ? 'gold' : ''}" style="align-self:flex-start;font-size:.72rem">${a.visibilidade === 'PRIVADA' ? 'Privada' : 'Pública'}</span>
                     <strong>${esc(a.titulo)}</strong>
                     <span class="muted small">${esc(a.categoria || '')}${a.duracaoHoras ? ` · ${a.duracaoHoras}h` : ''}</span>
@@ -683,9 +717,9 @@ function boasVindas() {
   </section>
 
   <footer class="pub-footer">
-    <div class="row between" style="gap:16px;flex-wrap:wrap;align-items:center">
-      <div><strong>Precisa de ajuda?</strong><p class="muted small">Entre em contato com a administração da Habilia.</p></div>
-      <div class="row" style="gap:20px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <div><strong>Precisa de ajuda?</strong><p class="muted small" style="margin:4px 0 0">Entre em contato com a administração da Habilia.</p></div>
+      <div class="row" style="gap:20px;flex-wrap:wrap;justify-content:center">
         <a class="link small" href="mailto:${esc(CONTATO.email)}">E-mail: ${esc(CONTATO.email)}</a>
         <a class="link small" href="tel:${CONTATO.telefone.replace(/[^0-9+]/g, '')}">Telefone: ${esc(CONTATO.telefone)}</a>
       </div>
@@ -824,7 +858,7 @@ function entrarCom({token, usuario}, habilidades) {
 }
 
 function aplicarTema() {
-  if (!st.logado) {
+  if (!st.logado || ehAdmin()) {
     document.documentElement.dataset.theme = 'light';
     return;
   }
@@ -1106,7 +1140,17 @@ const cardAtiv = a => {
       </div>
       <div class="row" style="margin-top:auto;gap:8px;flex-wrap:wrap">${a.minha
         ? `<span class="tag plain">Sua atividade</span>${a.visibilidade === 'PRIVADA' ? '<span class="tag gold">Privado</span>' : ''}<button class="btn ghost sm" data-a="editar-ativ" data-id="${a.id}">Editar</button><button class="btn ghost sm" data-a="excluir-ativ" data-id="${a.id}">Desativar</button>`
-        : `<button class="btn sm" data-a="pedir-ativ" data-id="${a.id}">Solicitar · ${h} SkillCoin${h > 1 ? 's' : ''}</button>`}
+        : (() => {
+            const trocaAtiva = (REAL.trocas || []).find(t =>
+              t.atividadeId === a.id &&
+              t.papel === 'APRENDIZ' &&
+              (t.status === 'SOLICITADA' || t.status === 'ACEITA'));
+            if (trocaAtiva) {
+              const txt = trocaAtiva.status === 'ACEITA' ? 'Troca agendada' : 'Já solicitado';
+              return `<span class="tag gold">${txt}</span>`;
+            }
+            return `<button class="btn sm" data-a="pedir-ativ" data-id="${a.id}">Solicitar · ${h} SkillCoin${h > 1 ? 's' : ''}</button>`;
+          })()}
         <a class="btn ghost sm" href="#atividade-${a.id}">Ver detalhes</a>
       </div>
     </div>
@@ -1311,7 +1355,12 @@ function cardTrocaRecebidaGrupo(grupo) {
   const base = grupo[0];
   const qtd = grupo.length;
   const mod = base.modalidade === 'ONLINE' ? 'Online' : base.modalidade === 'PRESENCIAL' ? 'Presencial' : '';
-  const meta = [base.categoria, mod, `${base.horas} h`, `${base.horas} SkillCoin${base.horas > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+  const temSemCredito = grupo.some(x => x.tipo === 'SEM_CREDITO');
+  const temComCredito = grupo.some(x => x.tipo !== 'SEM_CREDITO');
+  const infoCredito = temSemCredito && temComCredito
+    ? 'Com/Sem crédito'
+    : (temSemCredito ? 'Sem crédito (troca direta)' : `${base.horas} SkillCoin${base.horas > 1 ? 's' : ''}`);
+  const meta = [base.categoria, mod, `${base.horas} h`, infoCredito].filter(Boolean).join(' · ');
   const resumo = qtd === 1
     ? `<strong>Solicitante:</strong> ${esc(base.com)} · <strong>Criada:</strong> ${fmtData(base.criadoEm)}`
     : `<strong>${qtd} solicitações enviadas</strong> · Clique para ver os usuários e responder`;
@@ -1327,8 +1376,9 @@ function cardTrocaRecebidaGrupo(grupo) {
 function cardTroca(t) {
   const prof = t.papel === 'PROFESSOR', confirmei = prof ? t.confirmaProfessor : t.confirmaAprendiz;
   const outroConfirmou = prof ? t.confirmaAprendiz : t.confirmaProfessor;
-  const precisaAcao = (t.status === 'SOLICITADA' && prof) || (t.status === 'ACEITA' && !confirmei) || (t.status === 'CONCLUIDA' && !t.jaAvaliada);
-  const seloTipo = t.tipo === 'DIRETA'
+  const precisaAcao = (t.status === 'SOLICITADA' && prof) || (t.status === 'ACEITA' && !confirmei) || (t.status === 'CONCLUIDA' && !prof && !t.jaAvaliada);
+  const semCredito = t.tipo === 'SEM_CREDITO' || t.tipo === 'DIRETA';
+  const seloTipo = semCredito
       ? '<span class="tag">Troca direta · sem créditos</span>'
       : `<span class="tag">${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}</span>`;
   const b = (a, txt, cls = '') => `<button class="btn ${cls} sm" data-a="${a}" data-id="${t.id}">${txt}</button>`;
@@ -1341,12 +1391,16 @@ function cardTroca(t) {
     acoes = (!confirmei ? b('concluir-real', 'Confirmar conclusão') : `<span class="tag gold">Aguardando ${esc(t.com.split(' ')[0])}</span>`)
       + b('cancelar-real', 'Cancelar', 'ghost');
   } else if (t.status === 'CONCLUIDA') {
-    acoes = t.jaAvaliada
-      ? `<span class="tag plain">${icon('check')}Avaliada (${t.minhaAvaliacao ? t.minhaAvaliacao.nota : '—'}★)</span>`
-      : b('avaliar-real', 'Avaliar', 'ghost');
+    if (!prof) {
+      acoes = t.jaAvaliada
+        ? `<span class="tag plain">${icon('check')}Avaliada (${t.minhaAvaliacao ? t.minhaAvaliacao.nota : '—'}★)</span>`
+        : b('avaliar-real', 'Avaliar', 'ghost');
+    } else if (t.jaAvaliada) {
+      acoes = `<span class="tag plain">${icon('check')}Avaliada (${t.minhaAvaliacao ? t.minhaAvaliacao.nota : '—'}★)</span>`;
+    }
   }
   const mod = t.modalidade === 'ONLINE' ? 'Online' : t.modalidade === 'PRESENCIAL' ? 'Presencial' : '';
-  const meta = [t.categoria, mod, `${t.horas} h`, `${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+  const meta = [t.categoria, mod, `${t.horas} h`, semCredito ? 'Troca direta (sem SkillCoins)' : `${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
   const confirmacao = t.status === 'ACEITA'
     ? `<div class="muted small">Confirmação bilateral: Você (${confirmei ? '✓' : 'pendente'}) · ${esc(t.com.split(' ')[0])} (${outroConfirmou ? '✓' : 'pendente'})</div>` : '';
   const avalInfo = (t.status === 'CONCLUIDA' && t.jaAvaliada && t.minhaAvaliacao && t.minhaAvaliacao.comentario)
@@ -1358,6 +1412,13 @@ function cardTroca(t) {
       <div class="row" style="gap:6px"><span class="tag ${prof ? 'coral' : ''}">${prof ? 'Você ensina' : 'Você aprende'}</span><span class="tag ${COR_STATUS[t.status] || 'plain'}">${ROTULO[t.status]}</span></div>
     </div>
     <div class="muted small"><strong>Docente:</strong> ${esc(t.com)} · <strong>Criada:</strong> ${fmtData(t.criadoEm)}${t.dataHora ? ` · <strong>Aula:</strong> ${fmtData(t.dataHora)}` : ''}</div>
+    ${semCredito && ((t.aprendizOferece && t.aprendizOferece.length) || (t.professorOferece && t.professorOferece.length))
+      ? `<div class="muted small" style="color:#174c49"><strong>Troca de conhecimentos:</strong> ${
+          t.papel === 'APRENDIZ'
+            ? `${t.professorOferece && t.professorOferece.length ? `${esc(t.com)} ensina <em>${esc(t.professorOferece.join(', '))}</em>` : ''}${(t.professorOferece && t.professorOferece.length) && (t.aprendizOferece && t.aprendizOferece.length) ? ' ↔ ' : ''}${t.aprendizOferece && t.aprendizOferece.length ? `Você ensina <em>${esc(t.aprendizOferece.join(', '))}</em>` : ''}`
+            : `${t.aprendizOferece && t.aprendizOferece.length ? `${esc(t.com)} ensina <em>${esc(t.aprendizOferece.join(', '))}</em>` : ''}${(t.aprendizOferece && t.aprendizOferece.length) && (t.professorOferece && t.professorOferece.length) ? ' ↔ ' : ''}${t.professorOferece && t.professorOferece.length ? `Você ensina <em>${esc(t.professorOferece.join(', '))}</em>` : ''}`
+        }</div>`
+      : ''}
     ${confirmacao}${avalInfo}
     <div class="row" style="margin-top:auto;gap:8px;flex-wrap:wrap">${acoes}</div>
   </article>`;
@@ -1434,27 +1495,88 @@ Object.assign(ACOES, {
       if (location.hash === `#atividade-${d.id}`) ir('explorar');
     });
   }, 'Atividade excluída.'),
-    'pedir-ativ': d => modal(`
-  <h2>Como você quer propor esta troca?</h2>
-  <p>Você pode usar seus SkillCoins ou combinar uma troca direta de conhecimentos sem gastar créditos.</p>
-  <form class="stack" id="form-pedir-ativ" data-id="${d.id}">
-    <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
-      <input type="radio" name="tipo" value="CREDITOS" checked>
-      <span><strong>Usar SkillCoins</strong> — reserva e desconta os créditos da atividade ao concluir.</span>
-    </label>
-    <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
-      <input type="radio" name="tipo" value="DIRETA">
-      <span><strong>Troca direta (sem créditos)</strong> — ensina algo em troca, ideal mesmo com saldo zerado.</span>
-    </label>
-    <div class="row">
-      <button class="btn">Enviar solicitação</button>
-      <button type="button" class="btn ghost" data-a="fechar">Voltar</button>
-    </div>
-  </form>`),
+  'pedir-ativ': d => {
+    const abrirModal = (podeDireta) => modal(`
+  <div class="troca-modal">
+    <h2 style="margin-bottom:6px">Como você quer propor esta troca?</h2>
+    <p style="margin:0 0 18px;color:#5b6663;font-size:.95rem">
+      Use seus SkillCoins ou combine uma troca direta de conhecimentos sem gastar créditos.
+    </p>
+    <form class="stack" id="form-pedir-ativ" data-id="${d.id}">
+      <label class="opcao-troca">
+        <input type="radio" name="tipo" value="CREDITOS" checked>
+        <div class="opcao-troca-txt">
+          <strong>Usar SkillCoins</strong>
+          <span>Reserva e desconta os créditos da atividade apenas ao concluir.</span>
+        </div>
+      </label>
+
+      <label class="opcao-troca ${podeDireta ? '' : 'opcao-troca-disabled'}">
+        <input type="radio" name="tipo" value="DIRETA" ${podeDireta ? '' : 'disabled'}>
+        <div class="opcao-troca-txt">
+          <strong>Troca direta (sem créditos)</strong>
+          <span>${podeDireta
+            ? 'Vocês têm conexão mútua entre Aprender e Ensinar — ideal mesmo com saldo zerado.'
+            : 'Disponível apenas quando há conexão mútua entre o que você ensina/aprende e o outro usuário.'}</span>
+        </div>
+      </label>
+
+      <div class="row" style="margin-top:18px;gap:10px">
+        <button class="btn" style="flex:1">Enviar solicitação</button>
+        <button type="button" class="btn ghost" data-a="fechar">Voltar</button>
+      </div>
+    </form>
+  </div>`);
+    api('GET', `/api/atividades/${d.id}`)
+      .then(ativ => abrirModal(Boolean(ativ && ativ.podeTrocaDireta)))
+      .catch(() => abrirModal(false));
+  },
   irTrocas: () => ir('trocas'),
   recarregar: () => sincronizar(),
-  'aceitar-real': d => modal(`<h2>Aceitar solicitação</h2><form class="stack" id="form-aceite" data-id="${d.id}">${campo('quando', 'Data e horário da aula', 'type="datetime-local" required')}
-    <div class="row"><button class="btn">Confirmar</button><button type="button" class="btn ghost" data-a="fechar">Voltar</button></div></form>`),
+  'aceitar-real': d => {
+    const t = (REAL.trocas || []).find(x => String(x.id) === String(d.id));
+    const agora = new Date();
+    agora.setMinutes(agora.getMinutes() - agora.getTimezoneOffset());
+    const minDt = agora.toISOString().slice(0, 16);
+    const mod = t ? (t.modalidade === 'ONLINE' ? 'Online' : t.modalidade === 'PRESENCIAL' ? 'Presencial' : '') : '';
+    const semCredito = t && (t.tipo === 'SEM_CREDITO' || t.tipo === 'DIRETA');
+    const av = t && t.comId ? avatar({ id: t.comId, nome: t.com }) : '';
+    const habilidades = t && semCredito && ((t.aprendizOferece && t.aprendizOferece.length) || (t.professorOferece && t.professorOferece.length))
+      ? `<div class="muted small" style="margin-top:4px;color:#174c49"><strong>Troca de habilidades:</strong> ${t.aprendizOferece && t.aprendizOferece.length ? `${esc(t.com)} ensina <em>${esc(t.aprendizOferece.join(', '))}</em>` : ''}${(t.aprendizOferece && t.aprendizOferece.length) && (t.professorOferece && t.professorOferece.length) ? ' ↔ ' : ''}${t.professorOferece && t.professorOferece.length ? `Você ensina <em>${esc(t.professorOferece.join(', '))}</em>` : ''}</div>`
+      : '';
+    const resumo = t ? `<div class="card" style="padding:12px;background:var(--bg-soft, #f7f6f2);border:1px solid var(--border, #e5e2da);gap:6px;display:flex;flex-direction:column">
+      <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">
+        ${av}
+        <div class="stack" style="gap:2px">
+          <strong>${esc(t.com)}</strong>
+          <span class="muted small">${esc(t.titulo)}${mod ? ` · ${mod}` : ''}${t.horas ? ` · ${t.horas} h` : ''}</span>
+        </div>
+      </div>
+      <div><span class="tag ${semCredito ? 'plain' : 'gold'}" style="font-size:.7rem">${semCredito ? 'Sem crédito (troca direta)' : `${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}`}</span></div>
+      ${habilidades}
+    </div>` : '';
+    modal(`<h2>Aceitar solicitação</h2>
+    <form class="stack" id="form-aceite" data-id="${d.id}">
+      ${resumo}
+      ${campo('quando', 'Data e horário da aula', `type="datetime-local" min="${minDt}" required`)}
+      ${t && t.horas ? `<div class="muted small" id="aceite-duracao" data-horas="${t.horas}">Duração estimada: ${t.horas} h</div>` : ''}
+      <div class="row"><button class="btn">Confirmar</button><button type="button" class="btn ghost" data-a="fechar">Voltar</button></div>
+    </form>`);
+    const inp = document.querySelector('#form-aceite input[name="quando"]');
+    const info = document.getElementById('aceite-duracao');
+    if (inp && info) {
+      const h = Number(info.dataset.horas) || 0;
+      inp.addEventListener('input', () => {
+        if (!inp.value) { info.textContent = `Duração estimada: ${h} h`; return; }
+        const dt = new Date(inp.value);
+        if (Number.isNaN(dt.getTime())) return;
+        const fim = new Date(dt.getTime() + h * 3600000);
+        const hh = String(fim.getHours()).padStart(2, '0');
+        const mm = String(fim.getMinutes()).padStart(2, '0');
+        info.textContent = `Duração estimada: ${h} h (término previsto às ${hh}:${mm})`;
+      });
+    }
+  },
   'recusar-real': comApi(d => api('PUT', `/api/trocas/${d.id}/recusar`), 'Solicitação recusada.'),
   'cancelar-real': comApi(d => api('PUT', `/api/trocas/${d.id}/cancelar`), 'Troca cancelada.'),
   'aba-troca': d => { abaTroca = d.aba; render(); },
@@ -1467,11 +1589,22 @@ Object.assign(ACOES, {
       const linkPerfil = t.comId ? `<a class="btn ghost sm" href="#perfil-${t.comId}" data-a="fechar">Ver perfil</a>` : '';
       const av = t.comId ? avatar({ id: t.comId, nome: t.com }) : '';
       return `<li style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border, #e5e2da)">
-        <div class="row" style="gap:10px;align-items:center">
-          ${av}
-          <div class="stack" style="gap:2px">
+        <div class="stack" style="gap:6px;flex:1;min-width:220px">
+          <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap">
+            ${av}
             <strong>${esc(t.com)}</strong>
+          </div>
+          <div class="stack" style="gap:4px">
+            <div><span class="tag ${t.tipo === 'SEM_CREDITO' ? 'plain' : 'gold'}" style="font-size:.7rem">${t.tipo === 'SEM_CREDITO' ? 'Sem crédito (troca direta)' : `${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}`}</span></div>
             <div class="muted small">Solicitada em: ${fmtData(t.criadoEm)}${t.dataHora ? ` · Aula: ${fmtData(t.dataHora)}` : ''}</div>
+            ${t.tipo === 'SEM_CREDITO' && ((t.aprendizOferece && t.aprendizOferece.length) || (t.professorOferece && t.professorOferece.length))
+              ? `<div class="muted small" style="margin-top:4px;color:#174c49">
+                  <strong>Troca de habilidades:</strong>
+                  ${t.aprendizOferece && t.aprendizOferece.length ? `${esc(t.com)} ensina <em>${esc(t.aprendizOferece.join(', '))}</em>` : ''}
+                  ${(t.aprendizOferece && t.aprendizOferece.length) && (t.professorOferece && t.professorOferece.length) ? ' ↔ ' : ''}
+                  ${t.professorOferece && t.professorOferece.length ? `Você ensina <em>${esc(t.professorOferece.join(', '))}</em>` : ''}
+                </div>`
+              : ''}
           </div>
         </div>
         <div class="row" style="gap:6px;flex-wrap:wrap">
@@ -1487,7 +1620,11 @@ Object.assign(ACOES, {
       <div class="row" style="margin-top:16px"><button type="button" class="btn ghost" data-a="fechar">Voltar</button></div>`);
   },
   'concluir-real': comApi(d => {
-    if (!confirm('Confirmar que esta aula foi realizada? Os SkillCoins só são transferidos quando ambos os lados confirmam.')) return Promise.reject(new Error('Operação cancelada.'));
+    const tr = REAL.trocas.find(x => x.id === +d.id);
+    const msg = tr && tr.tipo === 'SEM_CREDITO'
+      ? 'Confirmar que esta aula foi realizada? Como é uma troca sem crédito, nenhum SkillCoin será transferido.'
+      : 'Confirmar que esta aula foi realizada? Os SkillCoins só são transferidos quando ambos os lados confirmam.';
+    if (!confirm(msg)) return Promise.reject(new Error('Operação cancelada.'));
     return api('PUT', `/api/trocas/${d.id}/concluir`);
   }, 'Conclusão confirmada.'),
   'avaliar-real': d => {
@@ -1533,10 +1670,17 @@ const FORMS = {
   'form-ativ-edit': (fd, f) => api('PUT', `/api/atividades/${f.dataset.id}`, {titulo:fd.get('titulo'), descricao:fd.get('descricao'), categoria:fd.get('categoria'), modalidade:fd.get('modalidade'), duracaoHoras:+fd.get('duracaoHoras')}),
   'form-aceite': (fd, f) => api('PUT', `/api/trocas/${f.dataset.id}/aceitar`, {dataHora:new Date(fd.get('quando')).toISOString()}),
   'form-aval': (fd, f) => api('POST', `/api/trocas/${f.dataset.id}/avaliacao`, {nota:+fd.get('nota'), comentario:fd.get('comentario') || null}),
-  'form-pedir-ativ': (fd, f) => api('POST', '/api/trocas', {
+  'form-pedir-ativ': (fd, f) => {
+    const tipo = fd.get('tipo') || 'CREDITOS';
+    return api('POST', '/api/trocas', {
       atividadeId: +f.dataset.id,
-      tipo: fd.get('tipo') || 'CREDITOS'
-  }).then(() => ACOES.irTrocas()),
+      tipo,
+      semCredito: tipo === 'DIRETA'
+    }).then(() => {
+      abaTroca = 'enviadas';
+      ACOES.irTrocas();
+    });
+  },
 };
 document.addEventListener('submit', async e => {
   const f = e.target, acao = FORMS[f.id];
@@ -2642,50 +2786,13 @@ document.addEventListener('input', e => {
 
 PAGINAS['minhas-atividades'] = () => {
   const minhas = (REAL.ativ || []).filter(a => a.minha);
-  const tons = ['grad-coral','grad-amber','grad-blue','grad-teal','grad-sky','grad-purple','grad-gold','grad-cyan'];
-  const iniciaisUsuario = (st.user?.nome || 'U').split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   return `${titulo('Minhas atividades', 'Gerencie todas as suas publicações de atividades e aulas para troca (públicas e privadas).')}
   <div class="row between" style="gap:12px;flex-wrap:wrap;align-items:center">
     <button class="btn" data-a="publicar">Publicar atividade</button>
     <span class="muted small">${minhas.length} ${minhas.length === 1 ? 'atividade encontrada' : 'atividades encontradas'}</span>
   </div>
-  ${minhas.length ? `<div class="ativ-grid-v2">
-    ${minhas.map((a, idx) => {
-      const privada = a.visibilidade === 'PRIVADA';
-      const tom = tons[idx % tons.length];
-      const meta = [a.categoria || 'Geral', a.duracaoHoras ? `${a.duracaoHoras}h` : ''].filter(Boolean).join(' · ');
-      const pct = privada ? 35 : 85;
-      return `<article class="ativ-card-v2 ${privada ? 'is-privada' : ''}">
-        <div class="ativ-card-head">
-          <div class="ativ-icon-box ${tom}" aria-hidden="true">${icon('layers')}</div>
-          <div class="ativ-card-titles">
-            <span class="ativ-meta">${esc(meta)}${a.modalidade ? ` · ${esc(a.modalidade)}` : ''}</span>
-            <h3 title="${esc(a.titulo)}">${esc(a.titulo)}</h3>
-          </div>
-        </div>
-        <div class="ativ-card-mid">
-          <span class="ativ-status-wrap" title="${privada ? 'Privada' : 'Pública'}">
-            <span class="ativ-dot ${privada ? 'dot-priv' : 'dot-pub'}"></span>
-            <span class="ativ-status-txt">${privada ? 'Privada' : 'Pública'}</span>
-          </span>
-          <a class="ativ-more-btn" href="#atividade/${a.id}" title="Ver ou editar atividade" aria-label="Ver ou editar ${esc(a.titulo)}">⋮</a>
-        </div>
-        <div class="ativ-card-foot">
-          <div class="ativ-foot-col">
-            <span class="ativ-foot-lbl">Visibilidade</span>
-            <div class="ativ-bar"><span class="${privada ? 'bar-priv' : 'bar-pub'}" style="width:${pct}%"></span></div>
-          </div>
-          <div class="ativ-foot-col ativ-foot-right">
-            <span class="ativ-foot-lbl">Ação</span>
-            <div class="ativ-avatars">
-              <span class="ativ-mini-av">${esc(iniciaisUsuario)}</span>
-              <a class="ativ-mini-pill" href="#atividade/${a.id}">Editar</a>
-            </div>
-          </div>
-        </div>
-      </article>`;
-    }).join('')}
-  </div>` : `<section class="card">${vazio('Você ainda não publicou nenhuma atividade. Clique em "Publicar atividade" para começar.')}</section>`}`;
+  ${minhas.length ? `<div class="grid">${minhas.map(cardAtiv).join('')}</div>`
+    : `<section class="card">${vazio('Você ainda não publicou nenhuma atividade. Clique em "Publicar atividade" para começar.')}</section>`}`;
 };
 
 
@@ -2817,9 +2924,5 @@ render();
 conferirSessao();
 sincronizar();
 })();
-
-
-
-
 
 

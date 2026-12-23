@@ -62,7 +62,7 @@ public class PerfisController(AppDbContext db, HabilidadesPerfilService habilida
             }
             else
             {
-                q = q.Where(u => db.Habilidades.Any(h => h.UsuarioId == u.Id &&
+                q = q.Where(u => db.Habilidades.Any(h => h.UsuarioId == u.Id && h.Tipo == TipoHabilidade.OFERECIDA &&
                     db.CatalogoHabilidades.Any(c => c.Id == h.CatalogoId &&
                         db.Categorias.Any(ct => ct.Id == c.CategoriaId && ct.Nome == cat))));
             }

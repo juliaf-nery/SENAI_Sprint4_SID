@@ -39,6 +39,7 @@ public class AppDbContext : DbContext
         b.Entity<Usuario>().Property(u => u.CapaTipo).HasMaxLength(50);
         b.Entity<Usuario>().Property(u => u.Tema).HasMaxLength(20);
         b.Entity<Troca>().Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+        b.Entity<Troca>().Property(t => t.Tipo).HasConversion<string>().HasMaxLength(20).HasDefaultValue(TipoTroca.COM_CREDITO);
         b.Entity<Troca>().ToTable(t => t.HasCheckConstraint("CK_Trocas_Aprendiz_Professor_Diferentes", "AprendizId <> ProfessorId"));
         b.Entity<Troca>().ToTable(t => t.HasCheckConstraint("CK_Trocas_Status", "Status IN ('SOLICITADA','ACEITA','RECUSADA','CANCELADA','CONCLUIDA')"));
         b.Entity<Avaliacao>().Property(a => a.Comentario).HasMaxLength(300);

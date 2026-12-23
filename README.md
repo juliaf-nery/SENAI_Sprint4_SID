@@ -24,9 +24,7 @@ ASP.NET Core 10 (C#), Entity Framework Core com MySQL (Pomelo), autenticação J
 ## Executar localmente
 
 1. Instale o MySQL 8 e o Visual Studio (ou .NET 10 SDK).
-2. Configure `appsettings.Development.json` (ignorado pelo Git) com a conexão, a chave JWT (mínimo de 32 caracteres) e, opcionalmente, o administrador:
-
-1. Crie o arquivo `appsettings.Development.json` (ignorado pelo Git):
+2. Crie o arquivo `appsettings.Development.json` (ignorado pelo Git) com a conexão, a chave JWT (mínimo de 32 caracteres) e, opcionalmente, o administrador:
 
 ```json
 {
@@ -35,6 +33,8 @@ ASP.NET Core 10 (C#), Entity Framework Core com MySQL (Pomelo), autenticação J
   "Admin": { "Email": "admin@habilia.com", "Senha": "Admin123" }
 }
 ```
+
+3. Aplique as migrations no banco de dados:
 
 ```powershell
 dotnet ef database update
@@ -97,6 +97,8 @@ dotnet ef database update
 
 ## Estado do projeto e mudanças recentes
 
+- **Avaliações recebidas:** `GET /api/perfis/{id}/avaliacoes` passou a retornar `avaliadorId` e `avaliadorNome` com busca em lote (`ToDictionaryAsync`), e o frontend exibe foto circular (`28px × 28px`, classe `.avaliacao-avatar` com `object-fit: cover`) e nome clicável para o perfil do avaliador.
+- **Minhas atividades:** cards padronizados com o mesmo visual de `Explorar`, reutilizando a grade e o componente `cardAtiv`.
 - **HabiliaVerify (anteriormente renomeado de SkillVerify):** rotas padronizadas em `/api/habiliaverify`, envio de certificados (PDF, PNG ou JPG até 5 MB) com conversão segura do campo `Validade` e análise administrativa.
 - **Classificação de qualificação das habilidades:** `HabilidadeCatalogo` conta com `ClassificacaoVerificacao` (`LIVRE` — *Não exige certificado*, `RECOMENDADA` — *Comprovação recomendada*, `OBRIGATORIA` — *Qualificação obrigatória* e `NAO_PERMITIDA`), com `ClassificacaoHabilidadeHelper`, avisos em tempo real ao publicar/editar atividades e bloqueio automático para habilidades obrigatórias ou não permitidas.
 - **Interface de Usuários (`Pessoas`):** cards de perfil modernizados com foto circular centralizada, selo de verificação e rodapé organizado.
@@ -113,5 +115,6 @@ As categorias e habilidades ficam em `Categorias` e `CatalogoHabilidades`, com n
 Migrations presentes em `Migrations/`:
 - `InitialBaseline` — estrutura inicial do banco.
 - `AdicionarRegrasHabiliaVerify` — colunas de classificação e regras do HabiliaVerify.
+- `AdicionarTipoTroca` — adição do campo de tipo na entidade de troca.
 
 > **Observação:** para evitar dessincronização no MySQL, mantenha o histórico de `__EFMigrationsHistory` alinhado ao estado real do banco e, ao atualizar a interface (`wwwroot`), utilize `Ctrl + F5` no navegador para limpar o cache.

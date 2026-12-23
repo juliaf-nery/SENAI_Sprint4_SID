@@ -72,6 +72,43 @@ public class AtividadesController(AppDbContext db) : ControllerBase
                 (t.AprendizId == eu || t.ProfessorId == eu) &&
                 (t.Status == StatusTroca.SOLICITADA || t.Status == StatusTroca.ACEITA || t.Status == StatusTroca.CONCLUIDA)));
 
+        var podeTrocaDireta = false;
+        if (eu > 0 && a.UsuarioId != eu)
+        {
+            var habsEu = await db.Habilidades.AsNoTracking()
+                .Where(h => h.UsuarioId == eu)
+                .Select(h => new { h.CatalogoId, h.Nome, h.Tipo })
+                .ToListAsync();
+            var habsProf = await db.Habilidades.AsNoTracking()
+                .Where(h => h.UsuarioId == a.UsuarioId)
+                .Select(h => new { h.CatalogoId, h.Nome, h.Tipo })
+                .ToListAsync();
+
+            static string Norm(string? s)
+            {
+                if (string.IsNullOrWhiteSpace(s)) return "";
+                var n = s.Trim().Normalize(System.Text.NormalizationForm.FormD);
+                var sb = new System.Text.StringBuilder(n.Length);
+                foreach (var ch in n)
+                    if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                        sb.Append(ch);
+                return sb.ToString().Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant();
+            }
+
+            bool Combina(long? c1, string n1, long? c2, string n2) =>
+                (c1.HasValue && c2.HasValue && c1.Value == c2.Value) ||
+                (!string.IsNullOrWhiteSpace(n1) && Norm(n1) == Norm(n2));
+
+            var euEnsino = habsEu.Where(h => h.Tipo == TipoHabilidade.OFERECIDA).ToList();
+            var euAprendo = habsEu.Where(h => h.Tipo == TipoHabilidade.DESEJADA).ToList();
+            var profEnsina = habsProf.Where(h => h.Tipo == TipoHabilidade.OFERECIDA).ToList();
+            var profAprende = habsProf.Where(h => h.Tipo == TipoHabilidade.DESEJADA).ToList();
+
+            var meEnsina = profEnsina.Any(pe => euAprendo.Any(ea => Combina(pe.CatalogoId, pe.Nome, ea.CatalogoId, ea.Nome)));
+            var querDeMim = profAprende.Any(pa => euEnsino.Any(ee => Combina(pa.CatalogoId, pa.Nome, ee.CatalogoId, ee.Nome)));
+            podeTrocaDireta = meEnsina && querDeMim;
+        }
+
         return Ok(new
         {
             a.Id,
@@ -87,7 +124,8 @@ public class AtividadesController(AppDbContext db) : ControllerBase
             a.Atividade1,
             a.Atividade2,
             a.Atividade3,
-            a.Visibilidade
+            a.Visibilidade,
+            PodeTrocaDireta = podeTrocaDireta
         });
     }
 
