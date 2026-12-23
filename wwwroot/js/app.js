@@ -1328,10 +1328,13 @@ function cardTroca(t) {
   const prof = t.papel === 'PROFESSOR', confirmei = prof ? t.confirmaProfessor : t.confirmaAprendiz;
   const outroConfirmou = prof ? t.confirmaAprendiz : t.confirmaProfessor;
   const precisaAcao = (t.status === 'SOLICITADA' && prof) || (t.status === 'ACEITA' && !confirmei) || (t.status === 'CONCLUIDA' && !t.jaAvaliada);
+  const seloTipo = t.tipo === 'DIRETA'
+      ? '<span class="tag">Troca direta · sem créditos</span>'
+      : `<span class="tag">${t.horas} SkillCoin${t.horas > 1 ? 's' : ''}</span>`;
   const b = (a, txt, cls = '') => `<button class="btn ${cls} sm" data-a="${a}" data-id="${t.id}">${txt}</button>`;
   let acoes = '';
   if (t.status === 'SOLICITADA') {
-    acoes = prof
+    acoes = prof    
       ? b('aceitar-real', 'Aceitar') + b('recusar-real', 'Recusar', 'ghost')
       : b('cancelar-real', 'Cancelar', 'ghost');
   } else if (t.status === 'ACEITA') {
@@ -1431,7 +1434,23 @@ Object.assign(ACOES, {
       if (location.hash === `#atividade-${d.id}`) ir('explorar');
     });
   }, 'Atividade excluída.'),
-  'pedir-ativ': comApi(d => api('POST', '/api/trocas', {atividadeId:+d.id}).then(() => ACOES.irTrocas()), 'Solicitação enviada.'),
+    'pedir-ativ': d => modal(`
+  <h2>Como você quer propor esta troca?</h2>
+  <p>Você pode usar seus SkillCoins ou combinar uma troca direta de conhecimentos sem gastar créditos.</p>
+  <form class="stack" id="form-pedir-ativ" data-id="${d.id}">
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+      <input type="radio" name="tipo" value="CREDITOS" checked>
+      <span><strong>Usar SkillCoins</strong> — reserva e desconta os créditos da atividade ao concluir.</span>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+      <input type="radio" name="tipo" value="DIRETA">
+      <span><strong>Troca direta (sem créditos)</strong> — ensina algo em troca, ideal mesmo com saldo zerado.</span>
+    </label>
+    <div class="row">
+      <button class="btn">Enviar solicitação</button>
+      <button type="button" class="btn ghost" data-a="fechar">Voltar</button>
+    </div>
+  </form>`),
   irTrocas: () => ir('trocas'),
   recarregar: () => sincronizar(),
   'aceitar-real': d => modal(`<h2>Aceitar solicitação</h2><form class="stack" id="form-aceite" data-id="${d.id}">${campo('quando', 'Data e horário da aula', 'type="datetime-local" required')}
@@ -1513,7 +1532,11 @@ const FORMS = {
   },
   'form-ativ-edit': (fd, f) => api('PUT', `/api/atividades/${f.dataset.id}`, {titulo:fd.get('titulo'), descricao:fd.get('descricao'), categoria:fd.get('categoria'), modalidade:fd.get('modalidade'), duracaoHoras:+fd.get('duracaoHoras')}),
   'form-aceite': (fd, f) => api('PUT', `/api/trocas/${f.dataset.id}/aceitar`, {dataHora:new Date(fd.get('quando')).toISOString()}),
-  'form-aval': (fd, f) => api('POST', `/api/trocas/${f.dataset.id}/avaliacao`, {nota:+fd.get('nota'), comentario:fd.get('comentario') || null})
+  'form-aval': (fd, f) => api('POST', `/api/trocas/${f.dataset.id}/avaliacao`, {nota:+fd.get('nota'), comentario:fd.get('comentario') || null}),
+  'form-pedir-ativ': (fd, f) => api('POST', '/api/trocas', {
+      atividadeId: +f.dataset.id,
+      tipo: fd.get('tipo') || 'CREDITOS'
+  }).then(() => ACOES.irTrocas()),
 };
 document.addEventListener('submit', async e => {
   const f = e.target, acao = FORMS[f.id];
